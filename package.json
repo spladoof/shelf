@@ -3,5 +3,23 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "One shelf for every game you own, however you want to arrange it."
+  "description": "One shelf for every game you own, arranged however you want.",
+  "main": "electron/main.js",
+  "scripts": {
+    "dev": "concurrently -k -n vite,electron -c cyan,magenta \"vite\" \"wait-on tcp:5173 && electron .\"",
+    "build": "vite build",
+    "scan": "node scan-test.mjs",
+    "launch": "node launch-test.mjs"
+  },
+  "dependencies": {
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "concurrently": "^9.1.2",
+    "electron": "^34.0.0",
+    "vite": "^6.0.7",
+    "wait-on": "^8.0.2"
+  }
 }

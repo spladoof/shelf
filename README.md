@@ -35,13 +35,31 @@ better metadata.
 - Custom collections — arrange games into your own groups
 - Hide entries you don't want on the shelf
 
-## Try the scanner
+## Running it
 
 ```
-node scan-test.mjs
+npm install
+npm run dev
 ```
 
-Prints every game it finds, with source, size, and last-played date.
+Or skip the app and just exercise the scanners from the terminal:
+
+```
+npm run scan              # list every game found, with source and size
+npm run launch -- siege   # start one by partial name
+```
+
+### If Electron won't start
+
+`npm install` can leave `node_modules/electron/dist` with only a `locales`
+folder. The download is fine — the cached zip is complete — but `extract-zip`
+can fail silently on Windows and still exit 0. Extract it by hand:
+
+```powershell
+Expand-Archive "$env:LOCALAPPDATA\electron\Cache\*\electron-v*-win32-x64.zip" `
+  -DestinationPath node_modules\electron\dist -Force
+"electron.exe" | Out-File node_modules\electron\path.txt -Encoding ascii -NoNewline
+```
 
 ## Built with
 
