@@ -8,11 +8,14 @@ import { scanAll } from '../src/scanner/index.js';
 import { resolveArt } from '../src/art/index.js';
 import { launchGame } from '../src/launch.js';
 import { readLibrary, writeLibrary } from '../src/store.js';
+import { initUpdater } from './updater.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DEV_SERVER = 'http://localhost:5173';
 const ART_SCHEME = 'shelf-art';
 const isDev = !app.isPackaged;
+
+let mainWindow = null;
 
 // Cached icons live outside the app bundle, so they need a scheme of their own
 // rather than relaxing webSecurity to allow file:// reads from the renderer.
@@ -37,6 +40,8 @@ function createWindow() {
       nodeIntegration: false,
     },
   });
+
+  mainWindow = win;
 
   // Wait for the first paint so the window never flashes empty chrome.
   win.once('ready-to-show', () => win.show());
@@ -139,6 +144,7 @@ ipcMain.handle('library:write', (_event, library) =>
 
 app.whenReady().then(() => {
   serveArt();
+  initUpdater(() => mainWindow);
   createWindow();
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();

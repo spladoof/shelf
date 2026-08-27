@@ -880,3 +880,82 @@ button {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
+
+/* ---------- update banner ---------- */
+
+.update {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 18px;
+  background: linear-gradient(90deg, rgb(var(--wash-a) / 0.22), rgb(var(--wash-a) / 0.08));
+  border-bottom: 1px solid rgb(var(--wash-a) / 0.3);
+  font-size: 13px;
+  -webkit-app-region: no-drag;
+}
+
+.update-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 0 rgb(var(--wash-a) / 0.6);
+  animation: pulse 2.4s infinite;
+}
+
+@keyframes pulse {
+  70% {
+    box-shadow: 0 0 0 7px rgb(var(--wash-a) / 0);
+  }
+}
+
+.update-text {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.update-bar {
+  width: 130px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.14);
+  overflow: hidden;
+}
+
+.update-fill {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.25s ease-out;
+}
+
+.update-action {
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  transition: filter 0.14s;
+}
+
+.update-action:hover {
+  filter: brightness(1.12);
+}
+
+.update-later {
+  padding: 5px 10px;
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 13px;
+  transition: background 0.14s, color 0.14s;
+}
+
+.update-later:hover {
+  background: rgb(255 255 255 / 0.08);
+  color: var(--text);
+}

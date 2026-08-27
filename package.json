@@ -1,6 +1,6 @@
 {
   "name": "shelf",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "One shelf for every game you own, arranged however you want.",
@@ -17,6 +17,7 @@
     "apps": "node apps-test.mjs"
   },
   "dependencies": {
+    "electron-updater": "^6.8.9",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
   },
@@ -54,6 +55,11 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "shortcutName": "Shelf"
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "spladoof",
+      "repo": "shelf"
     }
   }
 }

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import GameTile from './GameTile.jsx';
 import CollectionMenu from './CollectionMenu.jsx';
 import Settings from './Settings.jsx';
+import UpdateBanner from './UpdateBanner.jsx';
 import { useLibrary } from './useLibrary.js';
 import { appearanceVars } from './appearance.js';
 
@@ -117,6 +118,7 @@ export default function App() {
   return (
     <div className="app" style={appearanceVars(settings)}>
       <div className="app-bg" />
+      <UpdateBanner />
       <header className="titlebar">
         <span className="wordmark">Shelf</span>
         <div className="tabs">

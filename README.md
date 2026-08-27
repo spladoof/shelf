@@ -38,6 +38,20 @@ better metadata.
   because "co-op with friends" is a more useful category than "bought on Epic".
   Drag a game onto a shelf, or right-click it for a checklist. A game can sit
   on as many shelves as you like.
+- Every installed application, on its own tab. Start Menu shortcuts plus Store
+  packages, filtered by folder and target type rather than by guessing at
+  names — control panels and admin consoles live in known places and point at
+  `.msc`, not `.exe`.
+- Artwork for everything, not just Steam. Four strategies, best first: Steam's
+  portrait art by appid, then by name for games that also ship on Steam but
+  were installed elsewhere, then whatever logo a Store package carries, then
+  the 256px icon embedded in the executable.
+- Appearance settings — nine accent colours, five fonts, three tile sizes, and
+  your own background image with an adjustable scrim.
+- Hiding, because a list of 70+ apps needs it. Right-click to hide, and a
+  Hidden view to put things back.
+- Updates in place. New releases are found on launch and install from inside
+  the app.
 
 Collections are stored in `library.json` in the app's user data directory,
 written via a temp file and rename so an interrupted save can't destroy the
@@ -45,8 +59,8 @@ shelves you already had.
 
 **Next**
 
-- Hide entries you don't want on the shelf
-- Cover art for the launchers that don't publish any
+- Remembering how long you've played things
+- Per-collection sort orders
 
 ## Running it
 
