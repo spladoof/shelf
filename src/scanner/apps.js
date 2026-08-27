@@ -2,6 +2,7 @@ import { execFile } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { unpackedPath } from '../unpacked.js';
 
 const run = promisify(execFile);
 const here = dirname(fileURLToPath(import.meta.url));
@@ -18,7 +19,7 @@ export async function scanApps(games = []) {
   try {
     const { stdout } = await run(
       'powershell.exe',
-      ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', join(here, 'list-apps.ps1')],
+      ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', unpackedPath(join(here, 'list-apps.ps1'))],
       { windowsHide: true, maxBuffer: 32 * 1024 * 1024 },
     );
     const parsed = JSON.parse(stdout.trim() || '[]');

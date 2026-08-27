@@ -3,6 +3,7 @@ import { copyFile, mkdir, readFile, readdir, stat, writeFile } from 'node:fs/pro
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { unpackedPath } from '../unpacked.js';
 
 const run = promisify(execFile);
 const here = dirname(fileURLToPath(import.meta.url));
@@ -175,7 +176,7 @@ async function extractIcons(dir, jobs) {
         '-ExecutionPolicy',
         'Bypass',
         '-File',
-        join(here, 'extract-icons.ps1'),
+        unpackedPath(join(here, 'extract-icons.ps1')),
         '-Manifest',
         manifest,
       ],

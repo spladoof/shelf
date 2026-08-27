@@ -27,15 +27,23 @@ export default function Settings({ settings, setSetting, onClose }) {
 
         <section className="setting">
           <h3>Colour</h3>
-          <div className="swatches">
+          <div className="themes">
             {Object.entries(THEMES).map(([key, theme]) => (
               <button
                 key={key}
-                className={`swatch ${value('theme') === key ? 'active' : ''}`}
-                style={{ background: theme.accent }}
-                title={theme.label}
+                className={`theme ${value('theme') === key ? 'active' : ''}`}
                 onClick={() => setSetting('theme', key)}
-              />
+              >
+                {/* Preview both theme colours rather than the accent alone -
+                    the wash is most of what you actually see on the shelf. */}
+                <span
+                  className="theme-chip"
+                  style={{
+                    background: `linear-gradient(135deg, ${theme.accent}, rgb(${theme.washB} / 0.75))`,
+                  }}
+                />
+                <span className="theme-name">{theme.label}</span>
+              </button>
             ))}
           </div>
         </section>

@@ -67,6 +67,16 @@ export default function App() {
     rescan();
   }, []);
 
+  // Appearance lands on the document root, not on .app: body declares the
+  // base font, and custom properties only cascade downwards - set on a
+  // descendant, body would keep resolving the stylesheet default.
+  useEffect(() => {
+    const root = document.documentElement;
+    for (const [name, value] of Object.entries(appearanceVars(settings))) {
+      root.style.setProperty(name, value);
+    }
+  }, [settings]);
+
   // A deleted collection shouldn't leave the shelf showing nothing.
   useEffect(() => {
     if (view.type === 'collection' && !collections.some((c) => c.id === view.id)) setView(ALL);
@@ -116,7 +126,7 @@ export default function App() {
   }
 
   return (
-    <div className="app" style={appearanceVars(settings)}>
+    <div className="app">
       <div className="app-bg" />
       <UpdateBanner />
       <header className="titlebar">
