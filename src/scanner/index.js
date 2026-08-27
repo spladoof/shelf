@@ -3,6 +3,7 @@ import { promisify } from 'node:util';
 import { scanSteam } from './steam.js';
 import { scanEpic } from './epic.js';
 import { scanXbox } from './xbox.js';
+import { scanRegistry } from './registry.js';
 
 const run = promisify(execFile);
 
@@ -32,6 +33,7 @@ export async function scanAll() {
     ['steam', sp ? scanSteam(sp) : Promise.resolve([])],
     ['epic', scanEpic()],
     ['xbox', scanXbox()],
+    ['registry', scanRegistry()],
   ];
   const settled = await Promise.allSettled(sources.map(([, p]) => p));
 

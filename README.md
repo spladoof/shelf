@@ -19,9 +19,15 @@ Early. The scanner works; the UI is being built.
   which Epic lists alongside actual games.
 - Xbox / Microsoft Store — enumerates `C:\XboxGames` and resolves each one to a
   launch AUMID via the shell.
+- Ubisoft, Riot, Rockstar, Roblox — none of these publish a readable library
+  format, but all of them register an uninstaller, and that uninstaller carries
+  the ID the launcher needs to *start* the game. Siege's uninstall string ends
+  in `uplay://uninstall/635`, so it launches with `uplay://launch/635/0`.
 
 Each source is scanned independently, so one broken launcher doesn't take the
-whole scan down with it.
+whole scan down with it. Titles that appear in more than one place — Steam
+games also register uninstallers — are attributed to whichever scanner has the
+better metadata.
 
 **Next**
 
