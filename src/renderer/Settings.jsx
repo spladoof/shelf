@@ -26,22 +26,16 @@ export default function Settings({ settings, setSetting, onClose }) {
         </header>
 
         <section className="setting">
-          <h3>Colour</h3>
+          <h3>Color</h3>
           <div className="themes">
             {Object.entries(THEMES).map(([key, theme]) => (
               <button
                 key={key}
                 className={`theme ${value('theme') === key ? 'active' : ''}`}
                 onClick={() => setSetting('theme', key)}
+                title={theme.label}
               >
-                {/* Preview both theme colours rather than the accent alone -
-                    the wash is most of what you actually see on the shelf. */}
-                <span
-                  className="theme-chip"
-                  style={{
-                    background: `linear-gradient(135deg, ${theme.accent}, rgb(${theme.washB} / 0.75))`,
-                  }}
-                />
+                <span className="swatch" style={{ background: theme.accent }} />
                 <span className="theme-name">{theme.label}</span>
               </button>
             ))}
@@ -65,7 +59,7 @@ export default function Settings({ settings, setSetting, onClose }) {
         </section>
 
         <section className="setting">
-          <h3>Tile size</h3>
+          <h3>Tiles</h3>
           <div className="chips">
             {Object.entries(TILE_SIZES).map(([key, size]) => (
               <button
@@ -77,6 +71,15 @@ export default function Settings({ settings, setSetting, onClose }) {
               </button>
             ))}
           </div>
+
+          <label className="toggle">
+            <input
+              type="checkbox"
+              checked={value('tileBorders') !== false}
+              onChange={(e) => setSetting('tileBorders', e.target.checked)}
+            />
+            <span>Colored borders</span>
+          </label>
         </section>
 
         <section className="setting">

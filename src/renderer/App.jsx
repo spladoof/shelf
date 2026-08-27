@@ -128,7 +128,6 @@ export default function App() {
   return (
     <div className="app">
       <div className="app-bg" />
-      <UpdateBanner />
       <header className="titlebar">
         <span className="wordmark">Shelf</span>
         <div className="tabs">
@@ -155,6 +154,10 @@ export default function App() {
           </svg>
         </button>
       </header>
+
+      {/* Below the title bar, not above it: the window controls are drawn
+          over the top-right of that row and would clip the buttons. */}
+      <UpdateBanner />
 
       <div className="body">
         <nav className="rail">

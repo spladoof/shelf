@@ -77,46 +77,65 @@ async function hasPortrait(appid) {
 const SUPPORT_EXE = /unins|crash|redist|setup|install|update|helper|launcher|service|report/i;
 
 // Microsoft Store packages ship their own artwork. It's the publisher's real
-// logo, which beats anything we could pull out of an executable.
-const LOGO_DIRS = ['Assets', 'Content', '.'];
+// logo, which beats anything we could pull out of an executable. Where it
+// lives varies by publisher: Assets/, Images/, Content/, or nested a level
+// deeper inside those.
+const ASSET_DIR = /^(assets|images|resources|media|icons?|art|content)$/i;
+const LOGO_FILE = /(logo|icon|tile|appicon)/i;
 // Store packages ship monochrome variants for high-contrast accessibility
 // themes alongside the real artwork; they are the wrong thing to display.
 const CONTRAST_VARIANT = /contrast-(white|black|standard)/i;
+const MAX_DIRS = 40;
 
 async function localLogo(installDir) {
   if (!installDir) return null;
 
-  for (const sub of LOGO_DIRS) {
-    const dir = sub === '.' ? installDir : join(installDir, sub);
+  const found = [];
+  const queue = [{ dir: installDir, depth: 0 }];
+  let visited = 0;
+
+  // Breadth-first, and only into directories that plausibly hold artwork -
+  // a package root can contain a locale folder per language, and walking all
+  // of those would cost far more than the icon is worth.
+  while (queue.length > 0 && visited < MAX_DIRS) {
+    const { dir, depth } = queue.shift();
+    visited += 1;
+
     let entries;
     try {
-      entries = await readdir(dir);
+      entries = await readdir(dir, { withFileTypes: true });
     } catch {
       continue; // WindowsApps is ACL-restricted for some packages
     }
 
-    const candidates = entries.filter(
-      (f) => /\.png$/i.test(f) && /logo/i.test(f) && !CONTRAST_VARIANT.test(f),
-    );
-    if (candidates.length === 0) continue;
-
-    // Packages ship the same logo at several scales (.scale-100 through
-    // .scale-400). File size is a reliable stand-in for resolution and avoids
-    // parsing Microsoft's naming scheme.
-    const sized = await Promise.all(
-      candidates.map(async (f) => {
-        const path = join(dir, f);
-        try {
-          return { path, size: (await stat(path)).size };
-        } catch {
-          return null;
+    for (const entry of entries) {
+      if (entry.isDirectory()) {
+        if (depth < 2 && (depth === 0 || ASSET_DIR.test(entry.name))) {
+          queue.push({ dir: join(dir, entry.name), depth: depth + 1 });
         }
-      }),
-    );
-    const best = sized.filter(Boolean).sort((a, b) => b.size - a.size)[0];
-    if (best) return best.path;
+        continue;
+      }
+      const name = entry.name;
+      if (!/\.png$/i.test(name) || !LOGO_FILE.test(name) || CONTRAST_VARIANT.test(name)) continue;
+      found.push(join(dir, name));
+    }
   }
-  return null;
+
+  if (found.length === 0) return null;
+
+  // Packages ship the same logo at several scales (.scale-100 through
+  // .scale-400). File size is a reliable stand-in for resolution and avoids
+  // parsing Microsoft's naming scheme.
+  const sized = await Promise.all(
+    found.map(async (path) => {
+      try {
+        return { path, size: (await stat(path)).size };
+      } catch {
+        return null;
+      }
+    }),
+  );
+  return sized.filter(Boolean).sort((a, b) => b.size - a.size)[0]?.path ?? null;
 }
 
 // The launch target isn't always the most representative executable: Riot
