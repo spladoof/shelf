@@ -19,10 +19,15 @@ function hue(name) {
   return h;
 }
 
+// "Minecraft for Windows" should read MW, not MF.
+const SKIP_WORD = /^(for|of|the|and|a|an|to|in|on|at|with)$/i;
+
 function initials(name) {
   const words = name.replace(/[^\w\s]/g, ' ').split(/\s+/).filter(Boolean);
-  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
-  return words.slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+  const meaningful = words.filter((w) => !SKIP_WORD.test(w));
+  const useful = meaningful.length ? meaningful : words;
+  if (useful.length === 1) return useful[0].slice(0, 2).toUpperCase();
+  return useful.slice(0, 2).map((w) => w[0]).join('').toUpperCase();
 }
 
 export default function GameTile({ game, onLaunch }) {

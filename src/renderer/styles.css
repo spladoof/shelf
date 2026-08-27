@@ -252,6 +252,9 @@ button {
   gap: 9px;
   padding: 0;
   text-align: left;
+  /* Grid items default to min-width:auto, so a long title would widen its
+     own column and squeeze every other one. */
+  min-width: 0;
 }
 
 .tile-art {
@@ -359,6 +362,7 @@ button {
 }
 
 .tile-name {
+  width: 100%;
   font-size: 13px;
   color: var(--muted);
   overflow: hidden;
