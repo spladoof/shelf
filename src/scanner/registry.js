@@ -83,9 +83,11 @@ const ADAPTERS = [
   {
     source: 'roblox',
     match: (e) => (/^Roblox Player/i.test(e.DisplayName) ? [] : null),
+    // Registers as "Roblox Player for <windows user>", which would put the
+    // account name in the id and break collections if it ever changed.
     // Launching the player with no place ID just exits - you pick an
     // experience on the site, so that's where "play" should take you.
-    build: () => ({ name: 'Roblox', launch: 'https://www.roblox.com/home' }),
+    build: () => ({ extId: 'player', name: 'Roblox', launch: 'https://www.roblox.com/home' }),
   },
 ];
 

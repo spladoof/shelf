@@ -12,7 +12,8 @@
     "package": "vite build && electron-builder",
     "icon": "powershell -ExecutionPolicy Bypass -File build/make-icon.ps1",
     "scan": "node scan-test.mjs",
-    "launch": "node launch-test.mjs"
+    "launch": "node launch-test.mjs",
+    "art": "node art-test.mjs"
   },
   "dependencies": {
     "react": "^19.1.0",
@@ -37,6 +38,7 @@
       "dist/**",
       "electron/**",
       "src/scanner/**",
+      "src/art/**",
       "src/launch.js",
       "src/store.js",
       "package.json"

@@ -56,7 +56,11 @@ export default function GameTile({ game, onLaunch, onContextMenu }) {
           <img src={game.cover} alt="" loading="lazy" onError={() => setArtFailed(true)} />
         ) : (
           <div className="tile-fallback">
-            <span className="tile-initials">{initials(game.name)}</span>
+            {game.icon ? (
+              <img className="tile-icon" src={game.icon} alt="" loading="lazy" />
+            ) : (
+              <span className="tile-initials">{initials(game.name)}</span>
+            )}
             <span className="tile-fallback-name">{game.name}</span>
           </div>
         )}

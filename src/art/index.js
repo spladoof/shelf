@@ -1,0 +1,238 @@
+import { execFile } from 'node:child_process';
+import { copyFile, mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
+
+const run = promisify(execFile);
+const here = dirname(fileURLToPath(import.meta.url));
+
+const CACHE_DIR = 'art';
+const INDEX = 'index.json';
+const SEARCH = 'https://steamcommunity.com/actions/SearchApps';
+const portrait = (appid) => `https://cdn.cloudflare.steamstatic.com/steam/apps/${appid}/library_600x900.jpg`;
+
+const normalize = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+const safeName = (id) => id.replace(/[^a-z0-9]/gi, '_');
+
+async function mapLimit(items, limit, fn) {
+  const results = [];
+  let i = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(limit, items.length) }, async () => {
+      while (i < items.length) {
+        const index = i++;
+        results[index] = await fn(items[index]);
+      }
+    }),
+  );
+  return results;
+}
+
+/**
+ * Find a Steam appid for a game that isn't installed through Steam.
+ *
+ * Plenty of Ubisoft/Rockstar/Xbox titles also ship on Steam, and Steam is the
+ * only source here publishing portrait art. The match is deliberately strict -
+ * a wrong cover is worse than no cover, and fuzzy matching happily pairs
+ * "Minecraft Launcher" with something unrelated.
+ */
+async function steamAppId(name) {
+  let results;
+  try {
+    const res = await fetch(`${SEARCH}/${encodeURIComponent(name)}`, {
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!res.ok) return null;
+    results = await res.json();
+  } catch {
+    return null;
+  }
+  if (!Array.isArray(results)) return null;
+
+  const target = normalize(name);
+  const hit = results.find((r) => {
+    const candidate = normalize(r.name ?? '');
+    return candidate === target || candidate.startsWith(target) || target.startsWith(candidate);
+  });
+  return hit?.appid ?? null;
+}
+
+async function hasPortrait(appid) {
+  try {
+    const res = await fetch(portrait(appid), {
+      method: 'HEAD',
+      signal: AbortSignal.timeout(8000),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+// Crash handlers, installers and updaters sit right beside the game and often
+// share its name, so they have to be excluded before any matching happens -
+// not just as a tiebreaker.
+const SUPPORT_EXE = /unins|crash|redist|setup|install|update|helper|launcher|service|report/i;
+
+// Microsoft Store packages ship their own artwork. It's the publisher's real
+// logo, which beats anything we could pull out of an executable.
+const LOGO_DIRS = ['Content', 'Assets', '.'];
+const LOGO_NAMES = [/^largelogo\.png$/i, /^logo\.png$/i, /logo.*\.png$/i, /^storelogo\.png$/i];
+
+async function localLogo(installDir) {
+  if (!installDir) return null;
+  for (const sub of LOGO_DIRS) {
+    const dir = sub === '.' ? installDir : join(installDir, sub);
+    let entries;
+    try {
+      entries = await readdir(dir);
+    } catch {
+      continue;
+    }
+    for (const pattern of LOGO_NAMES) {
+      const hit = entries.find((f) => pattern.test(f));
+      if (hit) return join(dir, hit);
+    }
+  }
+  return null;
+}
+
+// The launch target isn't always the most representative executable: Riot
+// launches everything through RiotClientServices.exe, whose icon is the Riot
+// logo rather than the game's. Prefer an executable inside the install
+// directory whose name resembles the title.
+async function bestExecutable(game) {
+  // Scanners that already know the real executable - Epic buries it several
+  // directories deep - say so, and that beats guessing.
+  if (game.exePath) return game.exePath;
+
+  const launchExe = /\.exe$/i.test(game.launch ?? '') ? game.launch : null;
+  if (!game.installDir) return launchExe;
+
+  let entries;
+  try {
+    entries = await readdir(game.installDir);
+  } catch {
+    return launchExe;
+  }
+
+  const exes = entries.filter((f) => /\.exe$/i.test(f) && !SUPPORT_EXE.test(f));
+  if (exes.length === 0) return launchExe;
+
+  const target = normalize(game.name);
+  const resembles = exes.find((f) => {
+    const base = normalize(f.replace(/\.exe$/i, ''));
+    return base.length > 2 && (target.includes(base) || base.includes(target));
+  });
+  if (resembles) return join(game.installDir, resembles);
+
+  // Otherwise the largest executable is nearly always the game itself.
+  const sized = await Promise.all(
+    exes.map(async (f) => {
+      const path = join(game.installDir, f);
+      try {
+        return { path, size: (await stat(path)).size };
+      } catch {
+        return null;
+      }
+    }),
+  );
+  const largest = sized.filter(Boolean).sort((a, b) => b.size - a.size)[0];
+  return largest?.path ?? launchExe;
+}
+
+async function extractIcons(dir, jobs) {
+  if (jobs.length === 0) return [];
+  const manifest = join(dir, 'jobs.json');
+  await writeFile(manifest, JSON.stringify(jobs), 'utf8');
+  try {
+    const { stdout } = await run(
+      'powershell.exe',
+      [
+        '-NoProfile',
+        '-NonInteractive',
+        '-ExecutionPolicy',
+        'Bypass',
+        '-File',
+        join(here, 'extract-icons.ps1'),
+        '-Manifest',
+        manifest,
+      ],
+      { windowsHide: true, maxBuffer: 8 * 1024 * 1024 },
+    );
+    const done = JSON.parse(stdout.trim() || '[]');
+    return Array.isArray(done) ? done : [done];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Resolve artwork for every game that doesn't already have it, and remember
+ * what was found so the next launch doesn't repeat the network calls.
+ */
+export async function resolveArt(userDataDir, games) {
+  const dir = join(userDataDir, CACHE_DIR);
+  await mkdir(dir, { recursive: true });
+  const indexPath = join(dir, INDEX);
+
+  let cache = {};
+  try {
+    cache = JSON.parse(await readFile(indexPath, 'utf8'));
+  } catch {
+    // no cache yet
+  }
+
+  const needs = games.filter((g) => !g.cover && !cache[g.id]);
+
+  // Step one: does Steam know this game under a name we can trust?
+  const matched = await mapLimit(needs, 5, async (game) => {
+    const appid = await steamAppId(game.name);
+    if (appid && (await hasPortrait(appid))) return { game, cover: portrait(appid) };
+    return { game, cover: null };
+  });
+
+  for (const { game, cover } of matched) {
+    if (cover) cache[game.id] = { cover };
+  }
+
+  // Step two: a logo the game already ships beats anything we could extract.
+  // Step three: failing that, the icon embedded in its executable.
+  const iconJobs = [];
+  for (const { game, cover } of matched) {
+    if (cover) continue;
+    const file = `${safeName(game.id)}.png`;
+
+    const logo = await localLogo(game.installDir);
+    if (logo) {
+      try {
+        await copyFile(logo, join(dir, file));
+        cache[game.id] = { icon: file };
+        continue;
+      } catch {
+        // fall through to extraction
+      }
+    }
+
+    const exe = await bestExecutable(game);
+    if (exe) iconJobs.push({ id: game.id, exe, out: join(dir, file), file });
+  }
+
+  const extracted = new Set(await extractIcons(dir, iconJobs));
+  for (const job of iconJobs) {
+    if (extracted.has(job.id)) cache[job.id] = { icon: job.file };
+  }
+
+  await writeFile(indexPath, JSON.stringify(cache, null, 2), 'utf8');
+
+  return games.map((game) => {
+    const found = cache[game.id];
+    if (!found) return game;
+    return {
+      ...game,
+      cover: game.cover ?? found.cover ?? null,
+      icon: found.icon ? `shelf-art://${found.icon}` : null,
+    };
+  });
+}

@@ -1,13 +1,24 @@
-import { app, BrowserWindow, ipcMain, shell } from 'electron';
+import { app, BrowserWindow, ipcMain, protocol, shell } from 'electron';
+import { createReadStream } from 'node:fs';
+import { stat } from 'node:fs/promises';
+import { Readable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { scanAll } from '../src/scanner/index.js';
+import { resolveArt } from '../src/art/index.js';
 import { launchGame } from '../src/launch.js';
 import { readLibrary, writeLibrary } from '../src/store.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DEV_SERVER = 'http://localhost:5173';
+const ART_SCHEME = 'shelf-art';
 const isDev = !app.isPackaged;
+
+// Cached icons live outside the app bundle, so they need a scheme of their own
+// rather than relaxing webSecurity to allow file:// reads from the renderer.
+protocol.registerSchemesAsPrivileged([
+  { scheme: ART_SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true } },
+]);
 
 function createWindow() {
   const win = new BrowserWindow({
@@ -40,7 +51,39 @@ function createWindow() {
   else win.loadFile(join(__dirname, '..', 'dist', 'index.html'));
 }
 
-ipcMain.handle('games:scan', () => scanAll());
+function serveArt() {
+  const dir = join(app.getPath('userData'), 'art');
+
+  protocol.handle(ART_SCHEME, async (request) => {
+    // basename() alone settles path traversal - the cache is flat, so any
+    // request naming a directory is malformed by definition.
+    const raw = request.url.slice(`${ART_SCHEME}://`.length).split(/[?#]/)[0];
+    const file = basename(decodeURIComponent(raw));
+    if (!file || !file.endsWith('.png')) return new Response('bad request', { status: 400 });
+
+    const path = join(dir, file);
+    try {
+      await stat(path);
+    } catch {
+      return new Response('not found', { status: 404 });
+    }
+    return new Response(Readable.toWeb(createReadStream(path)), {
+      headers: { 'Content-Type': 'image/png' },
+    });
+  });
+}
+
+ipcMain.handle('games:scan', async () => {
+  const result = await scanAll();
+  // Artwork resolution touches the network and the shell, so it runs after the
+  // scan rather than blocking it. A failure here costs art, not the library.
+  try {
+    result.games = await resolveArt(app.getPath('userData'), result.games);
+  } catch (error) {
+    result.errors.push({ source: 'artwork', error: String(error) });
+  }
+  return result;
+});
 
 ipcMain.handle('games:launch', (_event, game) => {
   launchGame(game);
@@ -54,6 +97,7 @@ ipcMain.handle('library:write', (_event, library) =>
 );
 
 app.whenReady().then(() => {
+  serveArt();
   createWindow();
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();

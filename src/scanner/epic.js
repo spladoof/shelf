@@ -29,6 +29,10 @@ export async function scanEpic() {
       source: 'epic',
       name: m.DisplayName,
       installDir: m.InstallLocation || null,
+      // Epic games bury their executable several folders down, so keep the
+      // path the manifest already resolved for us - artwork extraction would
+      // otherwise find nothing at the top level.
+      exePath: m.InstallLocation ? join(m.InstallLocation, m.LaunchExecutable) : null,
       sizeBytes: Number(m.InstallSize) || null,
       lastPlayed: null,
       launch: `com.epicgames.launcher://apps/${target}?action=launch&silent=true`,
