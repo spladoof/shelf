@@ -1,0 +1,7 @@
+{
+  "name": "shelf",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "One shelf for every game you own, however you want to arrange it."
+}
