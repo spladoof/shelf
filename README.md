@@ -29,11 +29,20 @@ whole scan down with it. Titles that appear in more than one place — Steam
 games also register uninstallers — are attributed to whichever scanner has the
 better metadata.
 
+- Collections — group games into your own shelves that cut across launchers,
+  because "co-op with friends" is a more useful category than "bought on Epic".
+  Drag a game onto a shelf, or right-click it for a checklist. A game can sit
+  on as many shelves as you like.
+
+Collections are stored in `library.json` in the app's user data directory,
+written via a temp file and rename so an interrupted save can't destroy the
+shelves you already had.
+
 **Next**
 
-- Grid UI with cover art
-- Custom collections — arrange games into your own groups
+- A packaged installer, so it runs without a terminal
 - Hide entries you don't want on the shelf
+- Cover art for the launchers that don't publish any
 
 ## Running it
 
