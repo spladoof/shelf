@@ -8,6 +8,15 @@
   --accent: #6d8bff;
   --radius: 10px;
 
+  /* Overwritten at runtime from the user's appearance settings; these are the
+     values the app falls back to before settings load. */
+  --wash-a: 109 139 255;
+  --wash-b: 255 70 85;
+  --font: 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
+  --tile-min: 168px;
+  --bg-image: none;
+  --bg-dim: 0.55;
+
   --src-steam: #66c0f4;
   --src-epic: #b9bfd4;
   --src-xbox: #4ac14a;
@@ -31,7 +40,7 @@ body,
 body {
   background: var(--bg);
   color: var(--text);
-  font: 14px/1.5 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
+  font: 14px/1.5 var(--font);
   -webkit-font-smoothing: antialiased;
   overflow: hidden;
 }
@@ -45,14 +54,41 @@ button {
 }
 
 .app {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100%;
-  /* A cool wash behind the whole shelf so flat black never reads as dead. */
+  /* A wash behind the whole shelf so flat black never reads as dead. Both
+     colours come from the chosen theme. */
   background:
-    radial-gradient(1100px 620px at 12% -10%, rgba(109, 139, 255, 0.14), transparent 60%),
-    radial-gradient(900px 520px at 100% 0%, rgba(255, 70, 85, 0.07), transparent 55%),
+    radial-gradient(1100px 620px at 12% -10%, rgb(var(--wash-a) / 0.14), transparent 60%),
+    radial-gradient(900px 520px at 100% 0%, rgb(var(--wash-b) / 0.07), transparent 55%),
     var(--bg);
+}
+
+/* A user-chosen background sits beneath everything, dimmed by an adjustable
+   scrim - pale text over an undimmed photo is unreadable. */
+.app-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background-image: var(--bg-image);
+  background-size: cover;
+  background-position: center;
+  pointer-events: none;
+}
+
+.app-bg::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgb(11 12 16 / var(--bg-dim));
+}
+
+.titlebar,
+.body {
+  position: relative;
+  z-index: 1;
 }
 
 /* ---------- title bar ---------- */
@@ -198,7 +234,7 @@ button {
 
 /* Dragging a game over a collection. */
 .rail-item.over {
-  background: rgba(109, 139, 255, 0.16);
+  background: rgb(var(--wash-a) / 0.16);
   color: var(--text);
   box-shadow: inset 0 0 0 1px var(--accent);
 }
@@ -286,7 +322,7 @@ button {
   align-items: center;
   gap: 16px;
   padding: 8px 0 18px;
-  background: linear-gradient(var(--bg) 62%, transparent);
+  background: linear-gradient(rgb(11 12 16 / 0.92) 62%, transparent);
 }
 
 .search {
@@ -307,7 +343,7 @@ button {
 
 .search:focus {
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(109, 139, 255, 0.16);
+  box-shadow: 0 0 0 3px rgb(var(--wash-a) / 0.18);
 }
 
 .sorts {
@@ -351,7 +387,7 @@ button {
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(var(--tile-min), 1fr));
   gap: 22px 18px;
 }
 
@@ -661,4 +697,186 @@ button {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* ---------- settings ---------- */
+
+.gear {
+  margin-left: auto;
+  /* Clear of the window controls the title bar overlay draws on the right. */
+  margin-right: 138px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  color: var(--muted);
+  -webkit-app-region: no-drag;
+  transition: background 0.14s, color 0.14s;
+}
+
+.gear svg {
+  width: 17px;
+  height: 17px;
+}
+
+.gear:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  justify-content: flex-end;
+  background: rgb(4 5 8 / 0.5);
+  animation: fade-in 0.14s ease-out;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.sheet {
+  width: 340px;
+  max-width: 92vw;
+  padding: 18px 22px 32px;
+  background: rgba(18, 20, 27, 0.97);
+  backdrop-filter: blur(20px);
+  border-left: 1px solid var(--line);
+  overflow-y: auto;
+  animation: slide-in 0.18s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+@keyframes slide-in {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+}
+
+.sheet-head {
+  display: flex;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.sheet-head h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.sheet-close {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  font-size: 19px;
+  line-height: 1;
+  color: var(--muted);
+  transition: background 0.14s, color 0.14s;
+}
+
+.sheet-close:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.setting {
+  padding: 18px 0;
+  border-top: 1px solid var(--line);
+}
+
+.setting h3 {
+  margin: 0 0 11px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.setting-note {
+  margin: 11px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #63677a;
+}
+
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.swatch {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.14);
+  transition: transform 0.14s, box-shadow 0.14s;
+}
+
+.swatch:hover {
+  transform: scale(1.12);
+}
+
+.swatch.active {
+  box-shadow:
+    0 0 0 2px var(--bg),
+    0 0 0 4px currentColor;
+  color: inherit;
+  transform: scale(1.08);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.chip {
+  padding: 7px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 13px;
+  color: var(--muted);
+  transition: background 0.14s, color 0.14s, border-color 0.14s;
+}
+
+.chip:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.chip.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+
+.slider {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-top: 14px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.slider input {
+  flex: 1;
+  accent-color: var(--accent);
+}
+
+.slider-value {
+  min-width: 38px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }

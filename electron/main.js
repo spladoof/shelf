@@ -1,9 +1,9 @@
-import { app, BrowserWindow, ipcMain, protocol, shell } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, protocol, shell } from 'electron';
 import { createReadStream } from 'node:fs';
-import { stat } from 'node:fs/promises';
+import { copyFile, mkdir, stat } from 'node:fs/promises';
 import { Readable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
-import { basename, dirname, join } from 'node:path';
+import { basename, dirname, extname, join } from 'node:path';
 import { scanAll } from '../src/scanner/index.js';
 import { resolveArt } from '../src/art/index.js';
 import { launchGame } from '../src/launch.js';
@@ -51,24 +51,42 @@ function createWindow() {
   else win.loadFile(join(__dirname, '..', 'dist', 'index.html'));
 }
 
+const MIME = {
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.gif': 'image/gif',
+  '.bmp': 'image/bmp',
+};
+
+// shelf-art://<file>.png serves cached icons; shelf-art://bg/<file> serves a
+// background the user chose. Both live under userData, never the app bundle.
 function serveArt() {
-  const dir = join(app.getPath('userData'), 'art');
+  const roots = {
+    art: join(app.getPath('userData'), 'art'),
+    bg: join(app.getPath('userData'), 'backgrounds'),
+  };
 
   protocol.handle(ART_SCHEME, async (request) => {
-    // basename() alone settles path traversal - the cache is flat, so any
-    // request naming a directory is malformed by definition.
-    const raw = request.url.slice(`${ART_SCHEME}://`.length).split(/[?#]/)[0];
-    const file = basename(decodeURIComponent(raw));
-    if (!file || !file.endsWith('.png')) return new Response('bad request', { status: 400 });
+    const raw = decodeURIComponent(request.url.slice(`${ART_SCHEME}://`.length).split(/[?#]/)[0]);
+    const [head, ...rest] = raw.split('/');
+    const inBackgrounds = head === 'bg' && rest.length > 0;
 
-    const path = join(dir, file);
+    // basename() alone settles path traversal - both stores are flat, so any
+    // request naming a directory is malformed by definition.
+    const file = basename(inBackgrounds ? rest.join('/') : raw);
+    const type = MIME[extname(file).toLowerCase()];
+    if (!file || !type) return new Response('bad request', { status: 400 });
+
+    const path = join(inBackgrounds ? roots.bg : roots.art, file);
     try {
       await stat(path);
     } catch {
       return new Response('not found', { status: 404 });
     }
     return new Response(Readable.toWeb(createReadStream(path)), {
-      headers: { 'Content-Type': 'image/png' },
+      headers: { 'Content-Type': type },
     });
   });
 }
@@ -90,6 +108,27 @@ ipcMain.handle('games:scan', async () => {
 ipcMain.handle('games:launch', (_event, game) => {
   launchGame(game);
   return true;
+});
+
+// The picker runs in the main process so the renderer never receives a real
+// filesystem path - it gets back a shelf-art:// url and nothing else.
+ipcMain.handle('background:pick', async () => {
+  const { canceled, filePaths } = await dialog.showOpenDialog({
+    title: 'Choose a background',
+    properties: ['openFile'],
+    filters: [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp'] }],
+  });
+  if (canceled || filePaths.length === 0) return null;
+
+  const source = filePaths[0];
+  const dir = join(app.getPath('userData'), 'backgrounds');
+  await mkdir(dir, { recursive: true });
+
+  // Copied in rather than referenced, so the background survives the original
+  // being moved or deleted. The name changes each time to defeat caching.
+  const file = `bg-${Date.now()}${extname(source).toLowerCase()}`;
+  await copyFile(source, join(dir, file));
+  return `${ART_SCHEME}://bg/${file}`;
 });
 
 ipcMain.handle('library:read', () => readLibrary(app.getPath('userData')));

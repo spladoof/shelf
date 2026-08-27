@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import GameTile from './GameTile.jsx';
 import CollectionMenu from './CollectionMenu.jsx';
+import Settings from './Settings.jsx';
 import { useLibrary } from './useLibrary.js';
+import { appearanceVars } from './appearance.js';
 
 const SOURCE_ORDER = ['steam', 'epic', 'xbox', 'ubisoft', 'riot', 'rockstar', 'roblox'];
 const SOURCE_LABEL = {
@@ -42,9 +44,11 @@ export default function App() {
   const [menu, setMenu] = useState(null);
   const [dropTarget, setDropTarget] = useState(null);
   const [editing, setEditing] = useState(null);
+  const [showSettings, setShowSettings] = useState(false);
 
   const library = useLibrary();
-  const { collections, hidden, create, rename, remove, toggleGame, addGame, hide, unhide } = library;
+  const { collections, hidden, settings, setSetting } = library;
+  const { create, rename, remove, toggleGame, addGame, hide, unhide } = library;
 
   async function rescan() {
     setLoading(true);
@@ -111,7 +115,8 @@ export default function App() {
   }
 
   return (
-    <div className="app">
+    <div className="app" style={appearanceVars(settings)}>
+      <div className="app-bg" />
       <header className="titlebar">
         <span className="wordmark">Shelf</span>
         <div className="tabs">
@@ -125,6 +130,18 @@ export default function App() {
             Apps <span className="tab-count">{apps.length}</span>
           </button>
         </div>
+
+        <button className="gear" title="Appearance" onClick={() => setShowSettings(true)}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z M19.4 13a7.7 7.7 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-1.7-1l-.4-2.6h-3.9l-.4 2.6a7.6 7.6 0 0 0-1.7 1l-2.4-1-2 3.4L6.6 11a7.7 7.7 0 0 0 0 2l-2 1.6 2 3.4 2.4-1c.5.4 1.1.8 1.7 1l.4 2.6h3.9l.4-2.6c.6-.2 1.2-.6 1.7-1l2.4 1 2-3.4-2-1.6z"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </button>
       </header>
 
       <div className="body">
@@ -310,6 +327,10 @@ export default function App() {
           onHide={hide}
           onClose={() => setMenu(null)}
         />
+      )}
+
+      {showSettings && (
+        <Settings settings={settings} setSetting={setSetting} onClose={() => setShowSettings(false)} />
       )}
     </div>
   );

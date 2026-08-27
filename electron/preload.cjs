@@ -7,4 +7,5 @@ contextBridge.exposeInMainWorld('shelf', {
   launch: (game) => ipcRenderer.invoke('games:launch', game),
   readLibrary: () => ipcRenderer.invoke('library:read'),
   writeLibrary: (library) => ipcRenderer.invoke('library:write', library),
+  pickBackground: () => ipcRenderer.invoke('background:pick'),
 });
