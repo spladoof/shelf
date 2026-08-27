@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { scanAll } from '../src/scanner/index.js';
 import { launchGame } from '../src/launch.js';
+import { readLibrary, writeLibrary } from '../src/store.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DEV_SERVER = 'http://localhost:5173';
@@ -45,6 +46,12 @@ ipcMain.handle('games:launch', (_event, game) => {
   launchGame(game);
   return true;
 });
+
+ipcMain.handle('library:read', () => readLibrary(app.getPath('userData')));
+
+ipcMain.handle('library:write', (_event, library) =>
+  writeLibrary(app.getPath('userData'), library),
+);
 
 app.whenReady().then(() => {
   createWindow();

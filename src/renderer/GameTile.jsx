@@ -30,7 +30,7 @@ function initials(name) {
   return useful.slice(0, 2).map((w) => w[0]).join('').toUpperCase();
 }
 
-export default function GameTile({ game, onLaunch }) {
+export default function GameTile({ game, onLaunch, onContextMenu }) {
   const [artFailed, setArtFailed] = useState(false);
   const showArt = game.cover && !artFailed;
   const h = hue(game.name);
@@ -39,6 +39,15 @@ export default function GameTile({ game, onLaunch }) {
     <button
       className="tile"
       onClick={() => onLaunch(game)}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        onContextMenu(game, e.clientX, e.clientY);
+      }}
+      draggable
+      onDragStart={(e) => {
+        e.dataTransfer.setData('text/shelf-game-id', game.id);
+        e.dataTransfer.effectAllowed = 'copy';
+      }}
       style={{ '--tile-hue': h }}
       title={`Play ${game.name}`}
     >
