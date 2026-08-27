@@ -40,7 +40,6 @@ shelves you already had.
 
 **Next**
 
-- A packaged installer, so it runs without a terminal
 - Hide entries you don't want on the shelf
 - Cover art for the launchers that don't publish any
 
@@ -50,6 +49,16 @@ shelves you already had.
 npm install
 npm run dev
 ```
+
+To build a real installer instead — Start menu entry, desktop shortcut, no
+terminal involved:
+
+```
+npm run package
+```
+
+That writes `release/Shelf Setup <version>.exe` (~78 MB). It's unsigned, so
+Windows SmartScreen will warn on first run; "More info" then "Run anyway".
 
 Or skip the app and just exercise the scanners from the terminal:
 

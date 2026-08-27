@@ -4,10 +4,13 @@
   "private": true,
   "type": "module",
   "description": "One shelf for every game you own, arranged however you want.",
+  "author": "spladoof",
   "main": "electron/main.js",
   "scripts": {
     "dev": "concurrently -k -n vite,electron -c cyan,magenta \"vite\" \"wait-on tcp:5173 && electron .\"",
     "build": "vite build",
+    "package": "vite build && electron-builder",
+    "icon": "powershell -ExecutionPolicy Bypass -File build/make-icon.ps1",
     "scan": "node scan-test.mjs",
     "launch": "node launch-test.mjs"
   },
@@ -19,7 +22,35 @@
     "@vitejs/plugin-react": "^4.3.4",
     "concurrently": "^9.1.2",
     "electron": "^34.0.0",
+    "electron-builder": "^26.15.3",
     "vite": "^6.0.7",
     "wait-on": "^8.0.2"
+  },
+  "build": {
+    "appId": "com.spladoof.shelf",
+    "productName": "Shelf",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**",
+      "electron/**",
+      "src/scanner/**",
+      "src/launch.js",
+      "src/store.js",
+      "package.json"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "Shelf"
+    }
   }
 }
