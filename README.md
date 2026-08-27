@@ -7,6 +7,16 @@ One shelf for every game you own, arranged however you want.
 The installer isn't code-signed, so SmartScreen will warn on first run —
 "More info" then "Run anyway".
 
+**Windows 11 with Smart App Control enabled will refuse to run it at all.**
+Smart App Control blocks unsigned executables that carry a Mark of the Web —
+which anything downloaded from here does — and unlike SmartScreen it offers no
+override. That is the feature working as designed. Until Shelf is signed, the
+options are to build it yourself (a locally built installer carries no Mark of
+the Web) or to install it on a machine where Smart App Control is off.
+
+Turning Smart App Control off is not a recommendation: it cannot be turned back
+on without reinstalling Windows.
+
 Games end up scattered across Steam, Epic, the Xbox app, and a few loose
 installers, and none of those launchers will show you the others. Shelf scans
 all of them, puts every game in one grid, and lets you organize it your own way
