@@ -2,6 +2,11 @@
 
 One shelf for every game you own, arranged however you want.
 
+**[Download for Windows](https://github.com/spladoof/shelf/releases/latest)**  ·  Windows 10/11, no dependencies
+
+The installer isn't code-signed, so SmartScreen will warn on first run —
+"More info" then "Run anyway".
+
 Games end up scattered across Steam, Epic, the Xbox app, and a few loose
 installers, and none of those launchers will show you the others. Shelf scans
 all of them, puts every game in one grid, and lets you organize it your own way
