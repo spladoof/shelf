@@ -30,14 +30,14 @@ function initials(name) {
   return useful.slice(0, 2).map((w) => w[0]).join('').toUpperCase();
 }
 
-export default function GameTile({ game, onLaunch, onContextMenu }) {
+export default function GameTile({ game, onLaunch, onContextMenu, hidden = false }) {
   const [artFailed, setArtFailed] = useState(false);
   const showArt = game.cover && !artFailed;
   const h = hue(game.name);
 
   return (
     <button
-      className="tile"
+      className={`tile ${hidden ? 'is-hidden' : ''}`}
       onClick={() => onLaunch(game)}
       onContextMenu={(e) => {
         e.preventDefault();
@@ -49,7 +49,7 @@ export default function GameTile({ game, onLaunch, onContextMenu }) {
         e.dataTransfer.effectAllowed = 'copy';
       }}
       style={{ '--tile-hue': h }}
-      title={`Play ${game.name}`}
+      title={hidden ? `Restore ${game.name}` : `Play ${game.name}`}
     >
       <div className="tile-art">
         {showArt ? (
@@ -66,9 +66,13 @@ export default function GameTile({ game, onLaunch, onContextMenu }) {
         )}
 
         <div className="tile-overlay">
-          <svg className="tile-play" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M8 5.14v13.72L19 12 8 5.14z" fill="currentColor" />
-          </svg>
+          {hidden ? (
+            <span className="tile-restore">Restore</span>
+          ) : (
+            <svg className="tile-play" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M8 5.14v13.72L19 12 8 5.14z" fill="currentColor" />
+            </svg>
+          )}
         </div>
 
         <span className={`tile-source src-${game.source}`}>{SOURCE_LABEL[game.source]}</span>

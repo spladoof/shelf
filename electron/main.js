@@ -78,7 +78,9 @@ ipcMain.handle('games:scan', async () => {
   // Artwork resolution touches the network and the shell, so it runs after the
   // scan rather than blocking it. A failure here costs art, not the library.
   try {
-    result.games = await resolveArt(app.getPath('userData'), result.games);
+    const withArt = await resolveArt(app.getPath('userData'), [...result.games, ...result.apps]);
+    result.games = withArt.filter((item) => item.kind === 'game');
+    result.apps = withArt.filter((item) => item.kind === 'app');
   } catch (error) {
     result.errors.push({ source: 'artwork', error: String(error) });
   }

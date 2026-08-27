@@ -7,7 +7,16 @@ const MARGIN = 8;
  * immediately - there's no confirm step, because every action here is one
  * click to undo.
  */
-export default function CollectionMenu({ game, x, y, collections, onToggle, onCreate, onClose }) {
+export default function CollectionMenu({
+  game,
+  x,
+  y,
+  collections,
+  onToggle,
+  onCreate,
+  onHide,
+  onClose,
+}) {
   const ref = useRef(null);
   const [pos, setPos] = useState({ x, y });
   const [creating, setCreating] = useState(false);
@@ -90,6 +99,17 @@ export default function CollectionMenu({ game, x, y, collections, onToggle, onCr
           New collection
         </button>
       )}
+
+      <button
+        className="menu-item danger"
+        onClick={() => {
+          onHide(game.id);
+          onClose();
+        }}
+      >
+        <span className="check plus">×</span>
+        Hide from shelf
+      </button>
     </div>
   );
 }

@@ -13,7 +13,8 @@
     "icon": "powershell -ExecutionPolicy Bypass -File build/make-icon.ps1",
     "scan": "node scan-test.mjs",
     "launch": "node launch-test.mjs",
-    "art": "node art-test.mjs"
+    "art": "node art-test.mjs",
+    "apps": "node apps-test.mjs"
   },
   "dependencies": {
     "react": "^19.1.0",

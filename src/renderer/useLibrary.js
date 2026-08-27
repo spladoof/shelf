@@ -3,20 +3,25 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 const newId = () => `c_${crypto.randomUUID().slice(0, 8)}`;
 
 /**
- * Collection state, mirrored to disk on every change.
+ * Everything the user has arranged by hand - collections, hidden entries and
+ * appearance settings - mirrored to disk on every change.
  *
- * Saves are fire-and-forget: reordering a shelf shouldn't block on IO, and
+ * Saves are fire-and-forget: rearranging a shelf shouldn't block on IO, and
  * the file is rewritten whole each time, so a dropped write is corrected by
  * the next one rather than leaving a gap.
  */
-export function useCollections() {
+export function useLibrary() {
   const [collections, setCollections] = useState([]);
+  const [hidden, setHidden] = useState([]);
+  const [settings, setSettings] = useState({});
   const [ready, setReady] = useState(false);
   const loaded = useRef(false);
 
   useEffect(() => {
     window.shelf.readLibrary().then((library) => {
-      setCollections(library.collections);
+      setCollections(library.collections ?? []);
+      setHidden(library.hidden ?? []);
+      setSettings(library.settings ?? {});
       loaded.current = true;
       setReady(true);
     });
@@ -25,8 +30,8 @@ export function useCollections() {
   useEffect(() => {
     // Don't write back the empty initial state before the first read lands.
     if (!loaded.current) return;
-    window.shelf.writeLibrary({ version: 1, collections });
-  }, [collections]);
+    window.shelf.writeLibrary({ version: 1, collections, hidden, settings });
+  }, [collections, hidden, settings]);
 
   const create = useCallback((name) => {
     const trimmed = name.trim();
@@ -69,5 +74,33 @@ export function useCollections() {
     );
   }, []);
 
-  return { collections, ready, create, rename, remove, toggleGame, addGame };
+  const hide = useCallback((id) => {
+    setHidden((prev) => (prev.includes(id) ? prev : [...prev, id]));
+  }, []);
+
+  const unhide = useCallback((id) => {
+    setHidden((prev) => prev.filter((h) => h !== id));
+  }, []);
+
+  const unhideAll = useCallback(() => setHidden([]), []);
+
+  const setSetting = useCallback((key, value) => {
+    setSettings((prev) => ({ ...prev, [key]: value }));
+  }, []);
+
+  return {
+    collections,
+    hidden,
+    settings,
+    ready,
+    create,
+    rename,
+    remove,
+    toggleGame,
+    addGame,
+    hide,
+    unhide,
+    unhideAll,
+    setSetting,
+  };
 }

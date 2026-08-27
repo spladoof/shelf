@@ -58,9 +58,10 @@ button {
 /* ---------- title bar ---------- */
 
 .titlebar {
-  flex: 0 0 40px;
+  flex: 0 0 44px;
   display: flex;
   align-items: center;
+  gap: 22px;
   padding: 0 16px;
   -webkit-app-region: drag;
 }
@@ -71,6 +72,45 @@ button {
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--muted);
+}
+
+/* Interactive elements inside the drag region need to opt back out, or the
+   window moves instead of the click landing. */
+.tabs {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 9px;
+  -webkit-app-region: no-drag;
+}
+
+.tab {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 14px;
+  border-radius: 7px;
+  font-size: 13px;
+  color: var(--muted);
+  transition: background 0.16s, color 0.16s;
+}
+
+.tab:hover {
+  color: var(--text);
+}
+
+.tab.active {
+  background: var(--bg-elev);
+  color: var(--text);
+  font-weight: 600;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+}
+
+.tab-count {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.65;
 }
 
 .body {
@@ -425,6 +465,27 @@ button {
   transform: scale(1);
 }
 
+/* Hidden entries, shown only in the Hidden view, where clicking restores. */
+.tile.is-hidden .tile-art {
+  opacity: 0.4;
+  filter: grayscale(0.7);
+}
+
+.tile.is-hidden:hover .tile-art {
+  opacity: 1;
+  filter: none;
+}
+
+.tile-restore {
+  padding: 7px 16px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(6px);
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff;
+}
+
 .tile-source {
   position: absolute;
   top: 8px;
@@ -515,6 +576,18 @@ button {
   border-top: 1px solid var(--line);
   border-radius: 0 0 7px 7px;
   color: var(--muted);
+}
+
+.menu-item.danger {
+  margin-top: 2px;
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 7px 7px;
+  color: var(--muted);
+}
+
+.menu-item.danger:hover {
+  background: rgba(255, 70, 85, 0.14);
+  color: var(--src-riot);
 }
 
 .check {

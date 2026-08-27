@@ -77,23 +77,43 @@ const SUPPORT_EXE = /unins|crash|redist|setup|install|update|helper|launcher|ser
 
 // Microsoft Store packages ship their own artwork. It's the publisher's real
 // logo, which beats anything we could pull out of an executable.
-const LOGO_DIRS = ['Content', 'Assets', '.'];
-const LOGO_NAMES = [/^largelogo\.png$/i, /^logo\.png$/i, /logo.*\.png$/i, /^storelogo\.png$/i];
+const LOGO_DIRS = ['Assets', 'Content', '.'];
+// Store packages ship monochrome variants for high-contrast accessibility
+// themes alongside the real artwork; they are the wrong thing to display.
+const CONTRAST_VARIANT = /contrast-(white|black|standard)/i;
 
 async function localLogo(installDir) {
   if (!installDir) return null;
+
   for (const sub of LOGO_DIRS) {
     const dir = sub === '.' ? installDir : join(installDir, sub);
     let entries;
     try {
       entries = await readdir(dir);
     } catch {
-      continue;
+      continue; // WindowsApps is ACL-restricted for some packages
     }
-    for (const pattern of LOGO_NAMES) {
-      const hit = entries.find((f) => pattern.test(f));
-      if (hit) return join(dir, hit);
-    }
+
+    const candidates = entries.filter(
+      (f) => /\.png$/i.test(f) && /logo/i.test(f) && !CONTRAST_VARIANT.test(f),
+    );
+    if (candidates.length === 0) continue;
+
+    // Packages ship the same logo at several scales (.scale-100 through
+    // .scale-400). File size is a reliable stand-in for resolution and avoids
+    // parsing Microsoft's naming scheme.
+    const sized = await Promise.all(
+      candidates.map(async (f) => {
+        const path = join(dir, f);
+        try {
+          return { path, size: (await stat(path)).size };
+        } catch {
+          return null;
+        }
+      }),
+    );
+    const best = sized.filter(Boolean).sort((a, b) => b.size - a.size)[0];
+    if (best) return best.path;
   }
   return null;
 }
@@ -186,8 +206,11 @@ export async function resolveArt(userDataDir, games) {
 
   const needs = games.filter((g) => !g.cover && !cache[g.id]);
 
-  // Step one: does Steam know this game under a name we can trust?
+  // Step one: does Steam know this game under a name we can trust? Only games
+  // are worth asking about - a desktop application is not going to be on Steam,
+  // and a library of them would mean hundreds of pointless requests.
   const matched = await mapLimit(needs, 5, async (game) => {
+    if (game.kind === 'app') return { game, cover: null };
     const appid = await steamAppId(game.name);
     if (appid && (await hasPortrait(appid))) return { game, cover: portrait(appid) };
     return { game, cover: null };

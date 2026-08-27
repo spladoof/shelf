@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import GameTile from './GameTile.jsx';
 import CollectionMenu from './CollectionMenu.jsx';
-import { useCollections } from './useCollections.js';
+import { useLibrary } from './useLibrary.js';
 
 const SOURCE_ORDER = ['steam', 'epic', 'xbox', 'ubisoft', 'riot', 'rockstar', 'roblox'];
 const SOURCE_LABEL = {
@@ -12,13 +12,14 @@ const SOURCE_LABEL = {
   riot: 'Riot',
   rockstar: 'Rockstar',
   roblox: 'Roblox',
+  app: 'App',
 };
 
 const SORTS = {
   name: { label: 'Name', compare: (a, b) => a.name.localeCompare(b.name) },
   recent: {
     label: 'Recently played',
-    // Never-played games sort last rather than jumbling in among old dates.
+    // Never-played entries sort last rather than jumbling in among old dates.
     compare: (a, b) => (b.lastPlayed ?? -1) - (a.lastPlayed ?? -1) || a.name.localeCompare(b.name),
   },
   size: {
@@ -31,8 +32,10 @@ const ALL = { type: 'all' };
 
 export default function App() {
   const [games, setGames] = useState([]);
+  const [apps, setApps] = useState([]);
   const [errors, setErrors] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [tab, setTab] = useState('games');
   const [query, setQuery] = useState('');
   const [view, setView] = useState(ALL);
   const [sort, setSort] = useState('name');
@@ -40,13 +43,15 @@ export default function App() {
   const [dropTarget, setDropTarget] = useState(null);
   const [editing, setEditing] = useState(null);
 
-  const { collections, create, rename, remove, toggleGame, addGame } = useCollections();
+  const library = useLibrary();
+  const { collections, hidden, create, rename, remove, toggleGame, addGame, hide, unhide } = library;
 
   async function rescan() {
     setLoading(true);
     try {
       const result = await window.shelf.scan();
       setGames(result.games);
+      setApps(result.apps ?? []);
       setErrors(result.errors);
     } finally {
       setLoading(false);
@@ -62,28 +67,41 @@ export default function App() {
     if (view.type === 'collection' && !collections.some((c) => c.id === view.id)) setView(ALL);
   }, [collections, view]);
 
+  const all = tab === 'games' ? games : apps;
+  const hiddenSet = useMemo(() => new Set(hidden), [hidden]);
+  const shown = useMemo(() => all.filter((i) => !hiddenSet.has(i.id)), [all, hiddenSet]);
+
   const counts = useMemo(() => {
     const c = {};
-    for (const g of games) c[g.source] = (c[g.source] ?? 0) + 1;
+    for (const item of shown) c[item.source] = (c[item.source] ?? 0) + 1;
     return c;
-  }, [games]);
+  }, [shown]);
+
+  const hiddenItems = useMemo(() => all.filter((i) => hiddenSet.has(i.id)), [all, hiddenSet]);
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const inView = (g) => {
-      if (view.type === 'source') return g.source === view.id;
+    const pool = view.type === 'hidden' ? hiddenItems : shown;
+    const inView = (item) => {
+      if (view.type === 'source') return item.source === view.id;
       if (view.type === 'collection') {
-        return collections.find((c) => c.id === view.id)?.gameIds.includes(g.id) ?? false;
+        return collections.find((c) => c.id === view.id)?.gameIds.includes(item.id) ?? false;
       }
       return true;
     };
-    return games
-      .filter((g) => inView(g) && (!q || g.name.toLowerCase().includes(q)))
+    return pool
+      .filter((item) => inView(item) && (!q || item.name.toLowerCase().includes(q)))
       .sort(SORTS[sort].compare);
-  }, [games, query, view, sort, collections]);
+  }, [shown, hiddenItems, query, view, sort, collections]);
 
   const sources = SOURCE_ORDER.filter((s) => counts[s]);
   const isActive = (v) => v.type === view.type && v.id === view.id;
+
+  function switchTab(next) {
+    setTab(next);
+    setView(ALL);
+    setQuery('');
+  }
 
   function handleDrop(e, collectionId) {
     e.preventDefault();
@@ -96,6 +114,17 @@ export default function App() {
     <div className="app">
       <header className="titlebar">
         <span className="wordmark">Shelf</span>
+        <div className="tabs">
+          <button
+            className={`tab ${tab === 'games' ? 'active' : ''}`}
+            onClick={() => switchTab('games')}
+          >
+            Games <span className="tab-count">{games.length}</span>
+          </button>
+          <button className={`tab ${tab === 'apps' ? 'active' : ''}`} onClick={() => switchTab('apps')}>
+            Apps <span className="tab-count">{apps.length}</span>
+          </button>
+        </div>
       </header>
 
       <div className="body">
@@ -104,9 +133,19 @@ export default function App() {
             className={`rail-item ${view.type === 'all' ? 'active' : ''}`}
             onClick={() => setView(ALL)}
           >
-            <span>All games</span>
-            <span className="rail-count">{games.length}</span>
+            <span className="rail-label">{tab === 'games' ? 'All games' : 'All apps'}</span>
+            <span className="rail-count">{shown.length}</span>
           </button>
+
+          {hiddenItems.length > 0 && (
+            <button
+              className={`rail-item ${view.type === 'hidden' ? 'active' : ''}`}
+              onClick={() => setView({ type: 'hidden' })}
+            >
+              <span className="rail-label">Hidden</span>
+              <span className="rail-count">{hiddenItems.length}</span>
+            </button>
+          )}
 
           <div className="rail-heading">
             Collections
@@ -122,7 +161,7 @@ export default function App() {
             </button>
           </div>
 
-          {collections.length === 0 && <p className="rail-hint">Drag a game here to start one.</p>}
+          {collections.length === 0 && <p className="rail-hint">Drag anything here to start one.</p>}
 
           {collections.map((c) => (
             <div
@@ -164,7 +203,7 @@ export default function App() {
                     title={`Delete ${c.name}`}
                     onClick={(e) => {
                       e.stopPropagation();
-                      if (confirm(`Delete the collection “${c.name}”?\n\nYour games stay installed.`))
+                      if (confirm(`Delete the collection “${c.name}”?\n\nNothing is uninstalled.`))
                         remove(c.id);
                     }}
                   >
@@ -175,18 +214,22 @@ export default function App() {
             </div>
           ))}
 
-          <div className="rail-heading">Sources</div>
-          {sources.map((s) => (
-            <button
-              key={s}
-              className={`rail-item ${isActive({ type: 'source', id: s }) ? 'active' : ''}`}
-              onClick={() => setView({ type: 'source', id: s })}
-            >
-              <span className={`dot src-${s}`} />
-              <span className="rail-label">{SOURCE_LABEL[s]}</span>
-              <span className="rail-count">{counts[s]}</span>
-            </button>
-          ))}
+          {sources.length > 1 && (
+            <>
+              <div className="rail-heading">Sources</div>
+              {sources.map((s) => (
+                <button
+                  key={s}
+                  className={`rail-item ${isActive({ type: 'source', id: s }) ? 'active' : ''}`}
+                  onClick={() => setView({ type: 'source', id: s })}
+                >
+                  <span className={`dot src-${s}`} />
+                  <span className="rail-label">{SOURCE_LABEL[s]}</span>
+                  <span className="rail-count">{counts[s]}</span>
+                </button>
+              ))}
+            </>
+          )}
 
           <button className="rescan" onClick={rescan} disabled={loading}>
             {loading ? 'Scanning…' : 'Rescan library'}
@@ -198,7 +241,7 @@ export default function App() {
             <input
               className="search"
               type="search"
-              placeholder="Search your library"
+              placeholder={tab === 'games' ? 'Search your library' : 'Search your apps'}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
@@ -232,19 +275,20 @@ export default function App() {
           ) : visible.length === 0 ? (
             <p className="empty">
               {view.type === 'collection'
-                ? 'Nothing on this shelf yet — drag games onto it, or right-click a game to add it.'
-                : games.length === 0
-                  ? 'No games found. If that’s wrong, the launcher you use may not be supported yet.'
+                ? 'Nothing on this shelf yet — drag things onto it, or right-click for a menu.'
+                : all.length === 0
+                  ? `Nothing found. If that’s wrong, the ${tab === 'games' ? 'launcher' : 'app'} may not be supported yet.`
                   : `Nothing matches “${query}”.`}
             </p>
           ) : (
             <div className="grid">
-              {visible.map((g) => (
+              {visible.map((item) => (
                 <GameTile
-                  key={g.id}
-                  game={g}
-                  onLaunch={(game) => window.shelf.launch(game)}
-                  onContextMenu={(game, x, y) => setMenu({ game, x, y })}
+                  key={item.id}
+                  game={item}
+                  hidden={view.type === 'hidden'}
+                  onLaunch={(g) => (view.type === 'hidden' ? unhide(g.id) : window.shelf.launch(g))}
+                  onContextMenu={(g, x, y) => setMenu({ game: g, x, y })}
                 />
               ))}
             </div>
@@ -263,6 +307,7 @@ export default function App() {
             const id = create(name);
             if (id) addGame(id, gameId);
           }}
+          onHide={hide}
           onClose={() => setMenu(null)}
         />
       )}
