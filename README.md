@@ -56,8 +56,10 @@ better metadata.
   portrait art by appid, then by name for games that also ship on Steam but
   were installed elsewhere, then whatever logo a Store package carries, then
   the 256px icon embedded in the executable.
-- Appearance settings — nine accent colours, five fonts, three tile sizes, and
-  your own background image with an adjustable scrim.
+- Appearance settings — nine preset colors or any color you like via a wheel or
+  hex code, five fonts, three tile sizes, and your own background image from a
+  file or a web address, with an adjustable scrim.
+- An announcements menu, fed by a JSON file in this repository.
 - Hiding, because a list of 70+ apps needs it. Right-click to hide, and a
   Hidden view to put things back.
 - Updates in place. New releases are found on launch and install from inside
@@ -71,6 +73,28 @@ shelves you already had.
 
 - Remembering how long you've played things
 - Per-collection sort orders
+
+## Sending an announcement
+
+Shelf reads `notices.json` from this repository on launch and shows anything new
+in the bell menu. Publishing a notice is a commit — there is nothing to deploy
+and no server involved:
+
+```json
+[
+  {
+    "id": "unique-string",
+    "title": "Shown in bold",
+    "body": "Optional. Printed as plain text, never as markup.",
+    "date": "2026-08-27"
+  }
+]
+```
+
+Newest first. `id` is what tracks whether someone has read it, so changing an
+existing id marks it unread for everyone again — give each notice a fresh one.
+Being offline is the normal case for a launcher, so a failed fetch shows
+nothing rather than an error.
 
 ## Running it
 

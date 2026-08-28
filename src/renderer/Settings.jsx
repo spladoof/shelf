@@ -1,18 +1,57 @@
-import { useEffect } from 'react';
-import { DEFAULTS, FONTS, THEMES, TILE_SIZES } from './appearance.js';
+import { useEffect, useState } from 'react';
+import { CUSTOM, DEFAULTS, FONTS, THEMES, TILE_SIZES, normalizeHex } from './appearance.js';
 
 export default function Settings({ settings, setSetting, onClose }) {
+  const value = (key) => settings[key] ?? DEFAULTS[key];
+  const customColor = normalizeHex(settings.customColor) ?? '#6d8bff';
+
+  // Typing a hex passes through states that aren't a colour yet ("#6d8"), so
+  // the field keeps its own draft and only commits once it parses.
+  const [hexDraft, setHexDraft] = useState(customColor);
+  const [url, setUrl] = useState('');
+  const [urlError, setUrlError] = useState(null);
+  const [fetching, setFetching] = useState(false);
+
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  const value = (key) => settings[key] ?? DEFAULTS[key];
+  function pickColor(hex) {
+    const clean = normalizeHex(hex);
+    if (!clean) return;
+    setSetting('customColor', clean);
+    setSetting('theme', CUSTOM);
+  }
+
+  function typeHex(next) {
+    setHexDraft(next);
+    if (normalizeHex(next)) pickColor(next);
+  }
 
   async function chooseBackground() {
-    const url = await window.shelf.pickBackground();
-    if (url) setSetting('background', url);
+    const picked = await window.shelf.pickBackground();
+    if (picked) {
+      setSetting('background', picked);
+      setUrlError(null);
+    }
+  }
+
+  async function backgroundFromUrl() {
+    if (!url.trim()) return;
+    setFetching(true);
+    setUrlError(null);
+    try {
+      const result = await window.shelf.backgroundFromUrl(url);
+      if (result?.error) setUrlError(result.error);
+      else if (result?.url) {
+        setSetting('background', result.url);
+        setUrl('');
+      }
+    } finally {
+      setFetching(false);
+    }
   }
 
   return (
@@ -39,6 +78,35 @@ export default function Settings({ settings, setSetting, onClose }) {
                 <span className="theme-name">{theme.label}</span>
               </button>
             ))}
+
+            <button
+              className={`theme ${value('theme') === CUSTOM ? 'active' : ''}`}
+              onClick={() => setSetting('theme', CUSTOM)}
+              title="Custom"
+            >
+              <span className="swatch" style={{ background: customColor }} />
+              <span className="theme-name">Custom</span>
+            </button>
+          </div>
+
+          <div className="custom-color">
+            <input
+              type="color"
+              value={customColor}
+              onChange={(e) => {
+                setHexDraft(e.target.value);
+                pickColor(e.target.value);
+              }}
+              title="Pick a color"
+            />
+            <input
+              className="field"
+              value={hexDraft}
+              onChange={(e) => typeHex(e.target.value)}
+              onBlur={() => setHexDraft(customColor)}
+              placeholder="#6d8bff"
+              spellCheck="false"
+            />
           </div>
         </section>
 
@@ -95,6 +163,21 @@ export default function Settings({ settings, setSetting, onClose }) {
             )}
           </div>
 
+          <div className="url-row">
+            <input
+              className="field"
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && backgroundFromUrl()}
+              placeholder="…or paste an image address"
+              spellCheck="false"
+            />
+            <button className="chip" onClick={backgroundFromUrl} disabled={fetching}>
+              {fetching ? '…' : 'Use'}
+            </button>
+          </div>
+          {urlError && <p className="field-error">{urlError}</p>}
+
           {value('background') && (
             <label className="slider">
               <span>Darken</span>
@@ -112,7 +195,8 @@ export default function Settings({ settings, setSetting, onClose }) {
           {/* A bright photo behind pale text is unreadable, so the dim control
               appears with the background rather than being buried elsewhere. */}
           <p className="setting-note">
-            Images are copied into Shelf, so moving or deleting the original won’t break it.
+            Images are copied into Shelf — moving, deleting or unpublishing the original
+            won’t break it.
           </p>
         </section>
 

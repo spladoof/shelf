@@ -13,6 +13,7 @@ const newId = () => `c_${crypto.randomUUID().slice(0, 8)}`;
 export function useLibrary() {
   const [collections, setCollections] = useState([]);
   const [hidden, setHidden] = useState([]);
+  const [readNotices, setReadNotices] = useState([]);
   const [settings, setSettings] = useState({});
   const [ready, setReady] = useState(false);
   const loaded = useRef(false);
@@ -21,6 +22,7 @@ export function useLibrary() {
     window.shelf.readLibrary().then((library) => {
       setCollections(library.collections ?? []);
       setHidden(library.hidden ?? []);
+      setReadNotices(library.readNotices ?? []);
       setSettings(library.settings ?? {});
       loaded.current = true;
       setReady(true);
@@ -30,8 +32,8 @@ export function useLibrary() {
   useEffect(() => {
     // Don't write back the empty initial state before the first read lands.
     if (!loaded.current) return;
-    window.shelf.writeLibrary({ version: 1, collections, hidden, settings });
-  }, [collections, hidden, settings]);
+    window.shelf.writeLibrary({ version: 1, collections, hidden, readNotices, settings });
+  }, [collections, hidden, readNotices, settings]);
 
   const create = useCallback((name) => {
     const trimmed = name.trim();
@@ -84,6 +86,10 @@ export function useLibrary() {
 
   const unhideAll = useCallback(() => setHidden([]), []);
 
+  const markNoticesRead = useCallback((ids) => {
+    setReadNotices((prev) => [...new Set([...prev, ...ids])]);
+  }, []);
+
   const setSetting = useCallback((key, value) => {
     setSettings((prev) => ({ ...prev, [key]: value }));
   }, []);
@@ -91,6 +97,7 @@ export function useLibrary() {
   return {
     collections,
     hidden,
+    readNotices,
     settings,
     ready,
     create,
@@ -101,6 +108,7 @@ export function useLibrary() {
     hide,
     unhide,
     unhideAll,
+    markNoticesRead,
     setSetting,
   };
 }

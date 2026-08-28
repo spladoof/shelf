@@ -2,7 +2,7 @@ import { readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 const FILE = 'library.json';
-const EMPTY = { version: 1, collections: [], hidden: [], settings: {} };
+const EMPTY = { version: 1, collections: [], hidden: [], readNotices: [], settings: {} };
 
 const path = (userDataDir) => join(userDataDir, FILE);
 
@@ -25,6 +25,9 @@ export async function readLibrary(userDataDir) {
             .map((c) => ({ ...c, gameIds: Array.isArray(c.gameIds) ? c.gameIds : [] }))
         : [],
       hidden: Array.isArray(parsed.hidden) ? parsed.hidden.filter((id) => typeof id === 'string') : [],
+      readNotices: Array.isArray(parsed.readNotices)
+        ? parsed.readNotices.filter((id) => typeof id === 'string')
+        : [],
       settings: parsed.settings && typeof parsed.settings === 'object' ? parsed.settings : {},
     };
   } catch {

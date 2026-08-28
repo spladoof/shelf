@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import GameTile from './GameTile.jsx';
 import CollectionMenu from './CollectionMenu.jsx';
 import Settings from './Settings.jsx';
+import Notices from './Notices.jsx';
 import UpdateBanner from './UpdateBanner.jsx';
 import { useLibrary } from './useLibrary.js';
 import { appearanceVars } from './appearance.js';
@@ -48,7 +49,7 @@ export default function App() {
   const [showSettings, setShowSettings] = useState(false);
 
   const library = useLibrary();
-  const { collections, hidden, settings, setSetting } = library;
+  const { collections, hidden, settings, setSetting, readNotices, markNoticesRead } = library;
   const { create, rename, remove, toggleGame, addGame, hide, unhide } = library;
 
   async function rescan() {
@@ -147,6 +148,9 @@ export default function App() {
           </button>
         </div>
 
+        <div className="titlebar-actions">
+          <Notices readNotices={readNotices} onRead={markNoticesRead} />
+
         <button className="gear" title="Appearance" onClick={() => setShowSettings(true)}>
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path
@@ -157,7 +161,8 @@ export default function App() {
               strokeLinejoin="round"
             />
           </svg>
-        </button>
+          </button>
+        </div>
       </header>
 
       {/* Below the title bar, not above it: the window controls are drawn

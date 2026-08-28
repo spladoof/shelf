@@ -37,6 +37,63 @@ export const TILE_SIZES = {
   large: { label: 'Large', min: 220 },
 };
 
+export const CUSTOM = 'custom';
+
+const HEX = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i;
+
+export function normalizeHex(value) {
+  const match = HEX.exec(String(value ?? '').trim());
+  if (!match) return null;
+  const digits = match[1];
+  const full = digits.length === 3 ? [...digits].map((d) => d + d).join('') : digits;
+  return `#${full.toLowerCase()}`;
+}
+
+const toRgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+
+// The shelf is lit by two washes. With a preset those are chosen by hand; for
+// a custom colour the second is derived by rotating the hue, which keeps the
+// background feeling lit rather than flat without asking for a second pick.
+function rotateHue(rgb, degrees) {
+  const [r, g, b] = rgb.map((v) => v / 255);
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  const d = max - min;
+
+  let h = 0;
+  if (d !== 0) {
+    if (max === r) h = ((g - b) / d) % 6;
+    else if (max === g) h = (b - r) / d + 2;
+    else h = (r - g) / d + 4;
+  }
+  h = (h * 60 + degrees + 360) % 360;
+  const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+
+  const c = (1 - Math.abs(2 * l - 1)) * s;
+  const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+  const m = l - c / 2;
+  const table = [
+    [c, x, 0],
+    [x, c, 0],
+    [0, c, x],
+    [0, x, c],
+    [x, 0, c],
+    [c, 0, x],
+  ];
+  return table[Math.floor(h / 60) % 6].map((v) => Math.round((v + m) * 255));
+}
+
+function customTheme(hex) {
+  const rgb = toRgb(hex);
+  return {
+    label: 'Custom',
+    accent: hex,
+    washA: rgb.join(' '),
+    washB: rotateHue(rgb, 45).join(' '),
+  };
+}
+
 export const DEFAULTS = {
   theme: 'indigo',
   font: 'system',
@@ -53,7 +110,8 @@ export const DEFAULTS = {
  * which matters because this file is user-editable JSON on disk.
  */
 export function appearanceVars(settings = {}) {
-  const theme = THEMES[settings.theme] ?? THEMES[DEFAULTS.theme];
+  const custom = settings.theme === CUSTOM ? normalizeHex(settings.customColor) : null;
+  const theme = custom ? customTheme(custom) : (THEMES[settings.theme] ?? THEMES[DEFAULTS.theme]);
   const font = FONTS[settings.font] ?? FONTS[DEFAULTS.font];
   const tile = TILE_SIZES[settings.tileSize] ?? TILE_SIZES[DEFAULTS.tileSize];
   const dim = typeof settings.backgroundDim === 'number' ? settings.backgroundDim : DEFAULTS.backgroundDim;

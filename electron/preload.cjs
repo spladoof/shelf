@@ -17,6 +17,8 @@ contextBridge.exposeInMainWorld('shelf', {
   writeLibrary: (library) => ipcRenderer.invoke('library:write', library),
   pickBackground: () => ipcRenderer.invoke('background:pick'),
   quit: () => ipcRenderer.invoke('app:quit'),
+  backgroundFromUrl: (url) => ipcRenderer.invoke('background:fromUrl', url),
+  fetchNotices: () => ipcRenderer.invoke('notices:fetch'),
 
   version: () => ipcRenderer.invoke('update:version'),
   checkForUpdate: () => ipcRenderer.invoke('update:check'),

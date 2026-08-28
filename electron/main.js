@@ -1,6 +1,6 @@
 import { app, BrowserWindow, dialog, ipcMain, protocol, shell } from 'electron';
 import { createReadStream } from 'node:fs';
-import { copyFile, mkdir, stat } from 'node:fs/promises';
+import { copyFile, mkdir, stat, writeFile } from 'node:fs/promises';
 import { Readable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 import { basename, dirname, extname, join } from 'node:path';
@@ -9,6 +9,7 @@ import { resolveArt } from '../src/art/index.js';
 import { launchGame } from '../src/launch.js';
 import { readLibrary, writeLibrary } from '../src/store.js';
 import { initUpdater } from './updater.js';
+import { fetchNotices } from './notices.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DEV_SERVER = 'http://localhost:5173';
@@ -142,6 +143,54 @@ ipcMain.handle('background:pick', async () => {
   await copyFile(source, join(dir, file));
   return `${ART_SCHEME}://bg/${file}`;
 });
+
+const EXT_FOR_TYPE = {
+  'image/png': '.png',
+  'image/jpeg': '.jpg',
+  'image/webp': '.webp',
+  'image/gif': '.gif',
+  'image/bmp': '.bmp',
+};
+const MAX_BACKGROUND_BYTES = 25 * 1024 * 1024;
+
+// Downloaded rather than hot-linked: the background then survives the page it
+// came from going away, and works offline like any other.
+ipcMain.handle('background:fromUrl', async (_event, url) => {
+  let parsed;
+  try {
+    parsed = new URL(String(url).trim());
+  } catch {
+    return { error: 'That doesn’t look like a web address.' };
+  }
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+    return { error: 'Only http and https addresses can be used.' };
+  }
+
+  let response;
+  try {
+    response = await fetch(parsed, { signal: AbortSignal.timeout(20000) });
+  } catch {
+    return { error: 'Couldn’t reach that address.' };
+  }
+  if (!response.ok) return { error: `That address returned ${response.status}.` };
+
+  const type = (response.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase();
+  const ext = EXT_FOR_TYPE[type];
+  // A page that renders an image is not the image; without this check the
+  // background silently becomes a few kilobytes of HTML.
+  if (!ext) return { error: 'That address isn’t an image.' };
+
+  const buffer = Buffer.from(await response.arrayBuffer());
+  if (buffer.byteLength > MAX_BACKGROUND_BYTES) return { error: 'That image is too large (25MB max).' };
+
+  const dir = join(app.getPath('userData'), 'backgrounds');
+  await mkdir(dir, { recursive: true });
+  const file = `bg-${Date.now()}${ext}`;
+  await writeFile(join(dir, file), buffer);
+  return { url: `${ART_SCHEME}://bg/${file}` };
+});
+
+ipcMain.handle('notices:fetch', () => fetchNotices());
 
 ipcMain.handle('library:read', () => readLibrary(app.getPath('userData')));
 
