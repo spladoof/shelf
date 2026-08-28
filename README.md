@@ -78,7 +78,21 @@ shelves you already had.
 
 Shelf reads `notices.json` from this repository on launch and shows anything new
 in the bell menu. Publishing a notice is a commit — there is nothing to deploy
-and no server involved:
+and no server involved.
+
+The easiest way is the bundled tool. Double-click **`Broadcast.bat`**, or:
+
+```
+npm run broadcast
+```
+
+Type a title and message, press Publish, and it writes the feed, commits and
+pushes for you. It edits the working copy it lives in, so it needs no token of
+its own — pushing uses whatever git credentials the machine already has. It
+stages only `notices.json`, so unrelated edits sitting in the working copy are
+left alone.
+
+Editing the file by hand works just as well:
 
 ```json
 [

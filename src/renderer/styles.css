@@ -86,7 +86,6 @@ button {
   background: rgb(11 12 16 / var(--bg-dim));
 }
 
-.titlebar,
 .body {
   position: relative;
   z-index: 1;
@@ -95,6 +94,12 @@ button {
 /* ---------- title bar ---------- */
 
 .titlebar {
+  position: relative;
+  /* Has to outrank the content, not merely sit above the background: the
+     notice panel drops out of here, and z-index inside an element cannot lift
+     anything past a sibling that paints later. Equal ranks meant the body
+     always won on document order. */
+  z-index: 10;
   flex: 0 0 44px;
   display: flex;
   align-items: center;

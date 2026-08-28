@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Shelf Broadcaster</title>
+    <style>
+      :root {
+        --bg: #0b0c10;
+        --elev: #13151c;
+        --hover: #1b1e27;
+        --text: #e8eaf0;
+        --muted: #8b8fa3;
+        --line: rgba(255, 255, 255, 0.09);
+        --accent: #6d8bff;
+        --danger: #ff4655;
+        --ok: #54c46a;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        padding: 22px;
+        min-height: 100vh;
+        background:
+          radial-gradient(900px 500px at 15% -10%, rgba(109, 139, 255, 0.14), transparent 60%),
+          var(--bg);
+        color: var(--text);
+        font: 14px/1.5 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      h1 { margin: 0 0 3px; font-size: 17px; }
+      .sub { margin: 0 0 20px; font-size: 13px; color: var(--muted); }
+      label { display: block; margin-bottom: 6px; font-size: 11px; font-weight: 600;
+              letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); }
+      input, textarea {
+        width: 100%; padding: 10px 13px; margin-bottom: 15px;
+        background: var(--elev); border: 1px solid var(--line); border-radius: 9px;
+        color: var(--text); font: inherit; outline: none; resize: vertical;
+        transition: border-color 0.14s;
+      }
+      input:focus, textarea:focus { border-color: var(--accent); }
+      textarea { min-height: 92px; }
+      .count { float: right; font-weight: 400; letter-spacing: 0; text-transform: none; }
+      .over { color: var(--danger); }
+      button {
+        padding: 10px 20px; border: 0; border-radius: 999px;
+        background: var(--accent); color: #fff; font: inherit; font-weight: 600;
+        cursor: pointer; transition: filter 0.14s;
+      }
+      button:hover:not(:disabled) { filter: brightness(1.12); }
+      button:disabled { opacity: 0.45; cursor: default; }
+      .status { margin: 15px 0 0; padding: 11px 14px; border-radius: 9px;
+                font-size: 13px; white-space: pre-wrap; display: none; }
+      .status.show { display: block; }
+      .status.ok { background: rgba(84, 196, 106, 0.14); color: var(--ok); }
+      .status.err { background: rgba(255, 70, 85, 0.13); color: var(--danger); }
+      hr { margin: 26px 0 18px; border: 0; border-top: 1px solid var(--line); }
+      h2 { margin: 0 0 11px; font-size: 11px; font-weight: 600;
+           letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); }
+      .notice { padding: 12px 14px; margin-bottom: 8px; background: var(--elev);
+                border: 1px solid var(--line); border-radius: 10px; position: relative; }
+      .notice h3 { margin: 0 0 4px; font-size: 13.5px; }
+      .notice p { margin: 0; font-size: 12.5px; color: var(--muted); white-space: pre-wrap; }
+      .notice time { display: block; margin-top: 7px; font-size: 11px; color: #63677a; }
+      .del { position: absolute; top: 9px; right: 9px; width: 24px; height: 24px;
+             padding: 0; border-radius: 6px; background: none; color: var(--muted);
+             font-size: 17px; line-height: 1; font-weight: 400; }
+      .del:hover { background: rgba(255, 70, 85, 0.18); color: var(--danger); }
+      .empty { font-size: 13px; color: #63677a; }
+    </style>
+  </head>
+  <body>
+    <h1>Shelf Broadcaster</h1>
+    <p class="sub">Posts to the announcements menu in Shelf. Everyone sees it next time they open the app.</p>
+
+    <label>Title <span class="count" id="titleCount">0 / 120</span></label>
+    <input id="title" maxlength="140" placeholder="Shown in bold" autofocus />
+
+    <label>Message <span class="count" id="bodyCount">0 / 1000</span></label>
+    <textarea id="body" maxlength="1100" placeholder="Optional. Plain text."></textarea>
+
+    <button id="send" disabled>Publish</button>
+    <div class="status" id="status"></div>
+
+    <hr />
+    <h2>Already published</h2>
+    <div id="list"><p class="empty">Loading…</p></div>
+
+    <script>
+      const $ = (id) => document.getElementById(id);
+      let notices = [];
+
+      const LIMITS = { title: 120, body: 1000 };
+
+      function countUp(input, out, limit) {
+        const n = input.value.trim().length;
+        out.textContent = `${n} / ${limit}`;
+        out.classList.toggle('over', n > limit);
+      }
+
+      function refreshForm() {
+        countUp($('title'), $('titleCount'), LIMITS.title);
+        countUp($('body'), $('bodyCount'), LIMITS.body);
+        const t = $('title').value.trim();
+        $('send').disabled = t.length === 0 || t.length > LIMITS.title
+          || $('body').value.trim().length > LIMITS.body;
+      }
+
+      function say(message, kind) {
+        const el = $('status');
+        el.textContent = message;
+        el.className = `status show ${kind}`;
+      }
+
+      function render() {
+        const list = $('list');
+        if (notices.length === 0) {
+          list.innerHTML = '<p class="empty">Nothing published yet.</p>';
+          return;
+        }
+        list.innerHTML = '';
+        notices.forEach((n, i) => {
+          const card = document.createElement('div');
+          card.className = 'notice';
+
+          const h = document.createElement('h3');
+          h.textContent = n.title;
+          card.appendChild(h);
+
+          if (n.body) {
+            const p = document.createElement('p');
+            p.textContent = n.body;
+            card.appendChild(p);
+          }
+          if (n.date) {
+            const t = document.createElement('time');
+            t.textContent = n.date;
+            card.appendChild(t);
+          }
+
+          const del = document.createElement('button');
+          del.className = 'del';
+          del.textContent = '×';
+          del.title = 'Remove this notice';
+          del.onclick = () => remove(i);
+          card.appendChild(del);
+
+          list.appendChild(card);
+        });
+      }
+
+      async function publish(next, successMessage) {
+        $('send').disabled = true;
+        say('Publishing…', 'ok');
+        const result = await window.broadcaster.publish(next);
+        if (result.ok) {
+          notices = next;
+          render();
+          say(successMessage, 'ok');
+        } else {
+          say(result.error, 'err');
+        }
+        refreshForm();
+      }
+
+      async function remove(index) {
+        const target = notices[index];
+        if (!confirm(`Remove "${target.title}"?\n\nIt disappears from everyone's menu.`)) return;
+        await publish(notices.filter((_, i) => i !== index), 'Removed and pushed.');
+      }
+
+      $('send').onclick = async () => {
+        const title = $('title').value.trim();
+        const body = $('body').value.trim();
+        // Dated and keyed by time so an id is never reused - reusing one would
+        // mark the notice read for everyone who saw the previous version.
+        const notice = {
+          id: `n${Date.now().toString(36)}`,
+          title,
+          body,
+          date: new Date().toISOString().slice(0, 10),
+        };
+        await publish([notice, ...notices], 'Published. It will reach people within a few minutes.');
+        $('title').value = '';
+        $('body').value = '';
+        refreshForm();
+      };
+
+      $('title').oninput = refreshForm;
+      $('body').oninput = refreshForm;
+
+      window.broadcaster.read().then((loaded) => {
+        notices = loaded;
+        render();
+      });
+      refreshForm();
+    </script>
+  </body>
+</html>

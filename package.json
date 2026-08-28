@@ -1,6 +1,6 @@
 {
   "name": "shelf",
-  "version": "0.2.4",
+  "version": "0.2.5",
   "private": true,
   "type": "module",
   "description": "One shelf for every game you own, arranged however you want.",
@@ -14,7 +14,8 @@
     "scan": "node scan-test.mjs",
     "launch": "node launch-test.mjs",
     "art": "node art-test.mjs",
-    "apps": "node apps-test.mjs"
+    "apps": "node apps-test.mjs",
+    "broadcast": "electron tools/broadcaster/main.js"
   },
   "dependencies": {
     "electron-updater": "^6.8.9",
