@@ -115,6 +115,13 @@ ipcMain.handle('games:launch', (_event, game) => {
   return true;
 });
 
+ipcMain.handle('app:quit', () => {
+  // A moment's grace before quitting: the game is spawned detached and
+  // unref'd, but tearing the process down in the same tick has no upside and
+  // the launcher visibly handing over reads better than it vanishing mid-click.
+  setTimeout(() => app.quit(), 600);
+});
+
 // The picker runs in the main process so the renderer never receives a real
 // filesystem path - it gets back a shelf-art:// url and nothing else.
 ipcMain.handle('background:pick', async () => {

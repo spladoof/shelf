@@ -115,6 +115,22 @@ export default function Settings({ settings, setSetting, onClose }) {
             Images are copied into Shelf, so moving or deleting the original won’t break it.
           </p>
         </section>
+
+        <section className="setting">
+          <h3>Launching</h3>
+          <label className="toggle">
+            <input
+              type="checkbox"
+              checked={value('closeOnLaunch') === true}
+              onChange={(e) => setSetting('closeOnLaunch', e.target.checked)}
+            />
+            <span>Close Shelf after launching</span>
+          </label>
+          <p className="setting-note">
+            Applies to apps as well as games. Whatever you started keeps running — Shelf
+            hands over and gets out of the way.
+          </p>
+        </section>
       </aside>
     </div>
   );

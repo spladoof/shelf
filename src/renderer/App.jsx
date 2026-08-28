@@ -118,6 +118,11 @@ export default function App() {
     setQuery('');
   }
 
+  function launch(item) {
+    window.shelf.launch(item);
+    if (settings.closeOnLaunch) window.shelf.quit();
+  }
+
   function handleDrop(e, collectionId) {
     e.preventDefault();
     setDropTarget(null);
@@ -319,7 +324,7 @@ export default function App() {
                   key={item.id}
                   game={item}
                   hidden={view.type === 'hidden'}
-                  onLaunch={(g) => (view.type === 'hidden' ? unhide(g.id) : window.shelf.launch(g))}
+                  onLaunch={(g) => (view.type === 'hidden' ? unhide(g.id) : launch(g))}
                   onContextMenu={(g, x, y) => setMenu({ game: g, x, y })}
                 />
               ))}

@@ -42,6 +42,7 @@ export const DEFAULTS = {
   font: 'system',
   tileSize: 'medium',
   tileBorders: true,
+  closeOnLaunch: false,
   background: null,
   backgroundDim: 0.55,
 };
@@ -63,7 +64,7 @@ export function appearanceVars(settings = {}) {
     '--wash-b': theme.washB,
     '--font': font.stack,
     '--tile-min': `${tile.min}px`,
-    '--tile-border-width': settings.tileBorders === false ? '0px' : '2px',
+    '--tile-border-width': settings.tileBorders === false ? '0px' : '3px',
     '--bg-image': settings.background ? `url("${settings.background}")` : 'none',
     '--bg-dim': String(dim),
   };
