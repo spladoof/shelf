@@ -5,6 +5,7 @@
   "type": "module",
   "description": "One shelf for every game you own, arranged however you want.",
   "author": "spladoof",
+  "license": "MIT",
   "main": "electron/main.js",
   "scripts": {
     "dev": "concurrently -k -n vite,electron -c cyan,magenta \"vite\" \"wait-on tcp:5173 && electron .\"",

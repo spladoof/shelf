@@ -1,0 +1,59 @@
+name: Release
+
+# Builds and publishes the installer whenever a version tag is pushed.
+#
+# The build has to happen here rather than on a developer's machine: SignPath
+# Foundation requires that signed binaries come from verifiable, automated
+# builds, and "I ran the packager on my laptop" is not verifiable by anyone.
+# It also means every release is reproducible from a known commit rather than
+# from whatever happened to be in someone's working directory.
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  # electron-builder creates the release and uploads to it.
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      # ci rather than install: it installs exactly the lockfile, so the build
+      # cannot quietly pick up a different dependency version than was tested.
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check the version matches the tag
+        shell: bash
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          pkg=$(node -p "require('./package.json').version")
+          if [ "$tag" != "$pkg" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match package.json version $pkg."
+            echo "The updater reads the version from the package, so a mismatch"
+            echo "ships a release nobody is ever offered."
+            exit 1
+          fi
+          echo "Version $pkg matches tag $GITHUB_REF_NAME"
+
+      # Two steps, not one: electron-builder packages whatever is in dist/ and
+      # would happily ship a stale renderer if this were skipped.
+      - name: Build renderer
+        run: npm run build
+
+      - name: Package and publish
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: npx electron-builder --publish always

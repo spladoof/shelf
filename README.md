@@ -146,6 +146,18 @@ Expand-Archive "$env:LOCALAPPDATA\electron\Cache\*\electron-v*-win32-x64.zip" `
 "electron.exe" | Out-File node_modules\electron\path.txt -Encoding ascii -NoNewline
 ```
 
+## Releases
+
+Installers are built by GitHub Actions from a tagged commit, not on anyone's
+machine — pushing a `v*` tag builds and publishes it. The workflow refuses to
+run if the tag and the version in `package.json` disagree, because the updater
+reads the version from the package and a mismatch would ship a release nobody
+is ever offered.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
+
 ## Built with
 
 Node 24, Electron, React. Windows only for now — the scanners read
