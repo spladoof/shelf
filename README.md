@@ -154,6 +154,25 @@ run if the tag and the version in `package.json` disagree, because the updater
 reads the version from the package and a mismatch would ship a release nobody
 is ever offered.
 
+## Code signing policy
+
+Free code signing for release builds is provided by [SignPath.io], with a
+certificate from the [SignPath Foundation]. *(Application pending — until it is
+approved and in place, installers are unsigned and Windows will say so.)*
+
+Committers and reviewers: the project maintainer, [@spladoof]. Release builds
+are produced only by the GitHub Actions workflow in this repository, from a
+tagged commit.
+
+[SignPath.io]: https://about.signpath.io/
+[SignPath Foundation]: https://signpath.org/
+[@spladoof]: https://github.com/spladoof
+
+## Privacy
+
+Shelf has no accounts, analytics or telemetry, and your library never leaves
+your machine. See [PRIVACY.md](PRIVACY.md) for what does get requested and why.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
