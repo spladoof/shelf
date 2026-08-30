@@ -10,6 +10,8 @@ import { launchGame } from '../src/launch.js';
 import { readLibrary, writeLibrary } from '../src/store.js';
 import { initUpdater } from './updater.js';
 import { fetchNotices } from './notices.js';
+import { launchedAtLogin, reconcile, setStartOnBoot } from './autostart.js';
+import { createTray } from './tray.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DEV_SERVER = 'http://localhost:5173';
@@ -24,7 +26,7 @@ protocol.registerSchemesAsPrivileged([
   { scheme: ART_SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true } },
 ]);
 
-function createWindow() {
+function createWindow({ show = true } = {}) {
   const win = new BrowserWindow({
     width: 1360,
     height: 860,
@@ -44,8 +46,12 @@ function createWindow() {
 
   mainWindow = win;
 
-  // Wait for the first paint so the window never flashes empty chrome.
-  win.once('ready-to-show', () => win.show());
+  // Wait for the first paint so the window never flashes empty chrome. When
+  // Windows started us at login we stay hidden in the tray instead - nobody
+  // wants a launcher taking over the screen every time they boot.
+  win.once('ready-to-show', () => {
+    if (show) win.show();
+  });
 
   // Cover art is remote; anything else trying to open a window is not ours.
   win.webContents.setWindowOpenHandler(({ url }) => {
@@ -194,14 +200,32 @@ ipcMain.handle('notices:fetch', () => fetchNotices());
 
 ipcMain.handle('library:read', () => readLibrary(app.getPath('userData')));
 
-ipcMain.handle('library:write', (_event, library) =>
-  writeLibrary(app.getPath('userData'), library),
-);
+ipcMain.handle('library:write', async (_event, library) => {
+  await writeLibrary(app.getPath('userData'), library);
+  // Applied from the same write that stores it, so the registry entry and the
+  // saved preference cannot disagree.
+  setStartOnBoot(library.settings?.startOnBoot !== false);
+});
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   serveArt();
   initUpdater(() => mainWindow);
-  createWindow();
+
+  const library = await readLibrary(app.getPath('userData'));
+  const settings = reconcile(library.settings ?? {});
+  // reconcile() can hand back a corrected preference when the entry was turned
+  // off outside the app - in Windows' own Startup Apps list, say.
+  if (settings !== library.settings) {
+    await writeLibrary(app.getPath('userData'), { ...library, settings });
+  }
+
+  // Hidden only when Windows started us and the user hasn't asked otherwise.
+  // Opening Shelf yourself always shows the window.
+  const startHidden = launchedAtLogin() && settings.startMinimized !== false;
+
+  createWindow({ show: !startHidden });
+  createTray(() => mainWindow, () => app.quit());
+
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });

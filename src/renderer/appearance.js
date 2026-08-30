@@ -100,6 +100,8 @@ export const DEFAULTS = {
   tileSize: 'medium',
   tileBorders: true,
   closeOnLaunch: false,
+  startOnBoot: true,
+  startMinimized: true,
   background: null,
   backgroundDim: 0.55,
 };

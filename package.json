@@ -1,6 +1,6 @@
 {
   "name": "shelf",
-  "version": "0.2.6",
+  "version": "0.2.7",
   "private": true,
   "type": "module",
   "description": "One shelf for every game you own, arranged however you want.",
@@ -46,7 +46,8 @@
       "src/launch.js",
       "src/store.js",
       "package.json",
-      "src/unpacked.js"
+      "src/unpacked.js",
+      "build/icon.png"
     ],
     "win": {
       "target": "nsis",

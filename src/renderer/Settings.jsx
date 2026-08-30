@@ -201,6 +201,33 @@ export default function Settings({ settings, setSetting, onClose }) {
         </section>
 
         <section className="setting">
+          <h3>Startup</h3>
+          <label className="toggle">
+            <input
+              type="checkbox"
+              checked={value('startOnBoot') !== false}
+              onChange={(e) => setSetting('startOnBoot', e.target.checked)}
+            />
+            <span>Start Shelf when Windows starts</span>
+          </label>
+
+          {value('startOnBoot') !== false && (
+            <label className="toggle">
+              <input
+                type="checkbox"
+                checked={value('startMinimized') !== false}
+                onChange={(e) => setSetting('startMinimized', e.target.checked)}
+              />
+              <span>Start quietly in the tray</span>
+            </label>
+          )}
+          <p className="setting-note">
+            With this on, Shelf waits in the system tray instead of opening a window at
+            every boot. Double-click the tray icon to open it.
+          </p>
+        </section>
+
+        <section className="setting">
           <h3>Launching</h3>
           <label className="toggle">
             <input
