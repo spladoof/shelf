@@ -15,7 +15,8 @@
     "launch": "node launch-test.mjs",
     "art": "node art-test.mjs",
     "apps": "node apps-test.mjs",
-    "broadcast": "electron tools/broadcaster/main.js"
+    "broadcast": "electron tools/broadcaster/main.js",
+    "test": "node store-test.mjs"
   },
   "dependencies": {
     "electron-updater": "^6.8.9",

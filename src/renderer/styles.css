@@ -619,8 +619,13 @@ button {
   transition: background 0.12s;
 }
 
-.menu-item:hover {
+.menu-item:hover:not(:disabled) {
   background: var(--bg-hover);
+}
+
+.menu-item:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 
 .menu-item.new {

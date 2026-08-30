@@ -3,6 +3,7 @@ import GameTile from './GameTile.jsx';
 import CollectionMenu from './CollectionMenu.jsx';
 import Settings from './Settings.jsx';
 import Notices from './Notices.jsx';
+import RailMenu from './RailMenu.jsx';
 import UpdateBanner from './UpdateBanner.jsx';
 import { useLibrary } from './useLibrary.js';
 import { appearanceVars } from './appearance.js';
@@ -47,6 +48,7 @@ export default function App() {
   const [dropTarget, setDropTarget] = useState(null);
   const [editing, setEditing] = useState(null);
   const [showSettings, setShowSettings] = useState(false);
+  const [railMenu, setRailMenu] = useState(null);
 
   const library = useLibrary();
   const { collections, hidden, settings, setSetting, readNotices, markNoticesRead } = library;
@@ -87,6 +89,18 @@ export default function App() {
   const hiddenSet = useMemo(() => new Set(hidden), [hidden]);
   const shown = useMemo(() => all.filter((i) => !hiddenSet.has(i.id)), [all, hiddenSet]);
 
+  // A collection is the user's own grouping and deliberately ignores the tab -
+  // a shelf holding a game and the app you run alongside it should show both.
+  const everything = useMemo(
+    () => [...games, ...apps].filter((i) => !hiddenSet.has(i.id)),
+    [games, apps, hiddenSet],
+  );
+  const membersOf = (id) => {
+    const collection = collections.find((c) => c.id === id);
+    if (!collection) return [];
+    return everything.filter((item) => collection.gameIds.includes(item.id));
+  };
+
   const counts = useMemo(() => {
     const c = {};
     for (const item of shown) c[item.source] = (c[item.source] ?? 0) + 1;
@@ -97,7 +111,8 @@ export default function App() {
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const pool = view.type === 'hidden' ? hiddenItems : shown;
+    const pool =
+      view.type === 'hidden' ? hiddenItems : view.type === 'collection' ? everything : shown;
     const inView = (item) => {
       if (view.type === 'source') return item.source === view.id;
       if (view.type === 'collection') {
@@ -108,7 +123,7 @@ export default function App() {
     return pool
       .filter((item) => inView(item) && (!q || item.name.toLowerCase().includes(q)))
       .sort(SORTS[sort].compare);
-  }, [shown, hiddenItems, query, view, sort, collections]);
+  }, [shown, hiddenItems, everything, query, view, sort, collections]);
 
   const sources = SOURCE_ORDER.filter((s) => counts[s]);
   const isActive = (v) => v.type === view.type && v.id === view.id;
@@ -121,6 +136,36 @@ export default function App() {
 
   function launch(item) {
     window.shelf.launch(item);
+    if (settings.closeOnLaunch) window.shelf.quit();
+  }
+
+  /**
+   * Start everything on a shelf at once - the game plus the voice app plus
+   * whatever else you always open alongside it.
+   */
+  async function launchAll(collection) {
+    const items = membersOf(collection.id).filter((item) => item.launch);
+    if (items.length === 0) return;
+
+    // Opening a couple of things is obviously what you meant; opening fifteen
+    // might not be, and it is not undoable once the launchers start.
+    if (items.length > 4) {
+      const ok = confirm(`Open all ${items.length} things in "${collection.name}"?`);
+      if (!ok) return;
+    }
+
+    for (const [index, item] of items.entries()) {
+      window.shelf.launch(item);
+      // Spaced out on purpose: several launchers starting at the same instant
+      // fight each other for focus, and Windows throttles a burst of new
+      // processes.
+      if (index < items.length - 1) {
+        await new Promise((resolve) => setTimeout(resolve, 600));
+      }
+    }
+
+    // Quit after the last one, never after the first - otherwise closing on
+    // launch would cancel the rest of the shelf.
     if (settings.closeOnLaunch) window.shelf.quit();
   }
 
@@ -213,6 +258,10 @@ export default function App() {
               }`}
               onClick={() => setView({ type: 'collection', id: c.id })}
               onDoubleClick={() => setEditing(c.id)}
+              onContextMenu={(e) => {
+                e.preventDefault();
+                setRailMenu({ collection: c, x: e.clientX, y: e.clientY });
+              }}
               onDragOver={(e) => {
                 e.preventDefault();
                 e.dataTransfer.dropEffect = 'copy';
@@ -351,6 +400,24 @@ export default function App() {
           }}
           onHide={hide}
           onClose={() => setMenu(null)}
+        />
+      )}
+
+      {railMenu && (
+        <RailMenu
+          collection={railMenu.collection}
+          count={membersOf(railMenu.collection.id).filter((i) => i.launch).length}
+          x={railMenu.x}
+          y={railMenu.y}
+          onOpenAll={() => launchAll(railMenu.collection)}
+          onRename={() => setEditing(railMenu.collection.id)}
+          onDelete={() => {
+            if (confirm(`Delete the collection “${railMenu.collection.name}”?
+
+Nothing is uninstalled.`))
+              remove(railMenu.collection.id);
+          }}
+          onClose={() => setRailMenu(null)}
         />
       )}
 

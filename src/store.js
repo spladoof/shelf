@@ -1,4 +1,5 @@
-import { readFile, rename, writeFile } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
+import { readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 const FILE = 'library.json';
@@ -35,10 +36,35 @@ export async function readLibrary(userDataDir) {
   }
 }
 
-export async function writeLibrary(userDataDir, library) {
+async function writeNow(userDataDir, library) {
   const target = path(userDataDir);
-  const temp = `${target}.tmp`;
-  // Write then rename, so a crash mid-save can't truncate the real file.
-  await writeFile(temp, JSON.stringify(library, null, 2), 'utf8');
-  await rename(temp, target);
+  // A temp name unique to this write. Sharing one name meant two overlapping
+  // saves raced: the first rename moved the file away, and the second failed
+  // with ENOENT - losing that save silently, which is how a collection can
+  // vanish after you made it.
+  const temp = `${target}.${randomUUID().slice(0, 8)}.tmp`;
+
+  try {
+    // Write then rename, so a crash mid-save can't truncate the real file.
+    await writeFile(temp, JSON.stringify(library, null, 2), 'utf8');
+    await rename(temp, target);
+  } catch (error) {
+    await rm(temp, { force: true }).catch(() => {});
+    throw error;
+  }
+}
+
+let queue = Promise.resolve();
+
+/**
+ * Saves are fire-and-forget from the renderer and arrive faster than the disk
+ * can take them, so they are chained. Without that, the file reflects whichever
+ * rename happened to land last rather than whichever change happened last.
+ */
+export function writeLibrary(userDataDir, library) {
+  const run = () => writeNow(userDataDir, library);
+  // Continue the chain whether the previous write succeeded or not - one
+  // failure must not wedge every save that follows it.
+  queue = queue.then(run, run);
+  return queue;
 }
